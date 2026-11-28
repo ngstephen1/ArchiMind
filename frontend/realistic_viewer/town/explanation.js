@@ -243,7 +243,7 @@ function planQuestions(question, home) {
       return chairNeedsScope || lacksSubjectRoom ? prefix[0] + " " + piece : piece;
     });
   });
-  return clauses.map(clause => clause.trim()).filter(clause => clause && (
+  return clauses.map(clause => clause.trim()).filter(clause => /[\p{L}\p{N}]/u.test(clause) && (
     (!acousticEvidence.test(clause) && !supplierEvidence.test(clause)) ||
     asksFurnitureFit(clause) || isBedroomChairComparison(clause) ||
     (/\b(distance|how far|proximity|gap|width|height|measure)\b/i.test(clause) && /\b(chairs?|desk|window)\b/i.test(clause)) ||

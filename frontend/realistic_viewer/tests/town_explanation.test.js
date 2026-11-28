@@ -476,6 +476,7 @@ test("reference ranges, units and pronouns stay with their requested snapshots a
   const ask = q => explanation(home, q, manifest, previous);
   for (const question of ["Compare the bedroom chair in revision 2 vs. 3.",
     "Was the bedroom chair moved in revision 1?",
+    "How far was Belaya from the window in revision 1?? Will the bedroom chair fit underneath it in that revision?",
     "How far was Belaya from the window in revision 1? Will the bedroom chair fit underneath it in that revision?"]) {
     const answer = ask(question);
     assert.match(answer, /Open the requested saved revision/);
@@ -497,14 +498,14 @@ test("a revision-qualified noun, independent motion question and local deictic d
   const previous = {project:"case",revision:1,home:structuredClone(home)};
   const ask = q => explanation(home, q, manifest, previous);
   assert.match(ask("In the bedroom, is the desk near the window? Will the bedroom chair fit under it?"), /nearest window center.*m apart/);
-  assert.match(ask("In revision 2, did the bedroom chair change? Will it fit under Belaya?"), /Displacement.*clear width/);
+  assert.match(ask("In revision 2, did the bedroom chair change? Will it fit under Belaya?"), /Displacement.*0\.06 m apart.*bedroom desk-chair and belaya footprints in revision 2/i);
   const leadIn = ask("I have the bedroom chair and the study desk in mind. Would it fit under it?");
   assert.match(leadIn, /chair is in the bedroom.*desk is in the study/);
   assert.doesNotMatch(leadIn, /m apart|footprint gap|Belaya/);
   const earlier = ask("Will the revision 1 chair fit under Belaya?");
   assert.match(earlier,/Open the requested saved revision/);
   assert.doesNotMatch(earlier,/m apart/);
-  assert.match(ask("Did the bedroom chair move? Will it fit under Belaya?"), /Displacement.*clear width/);
+  assert.match(ask("Did the bedroom chair move? Will it fit under Belaya?"), /Displacement.*0\.06 m apart.*bedroom desk-chair and belaya footprints in revision 2/i);
   assert.match(ask("How far is Belaya from the window? Will the bedroom chair fit at that study desk?"), /chair is in the bedroom.*desk is in the study/);
   assert.match(ask("How far is Belaya from the window? Will the bedroom chair fit under Belaya in the same revision?"), /nearest window.*m apart/);
 });
