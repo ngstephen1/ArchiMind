@@ -412,6 +412,7 @@ test("multiple candidates never silently select the default bedroom furniture", 
   study.design.furniture.push({...chair, id:"visitor-chair", name:"Visitor chair"});
   for (const q of ["Would the bedroom chair fit under Belaya?",
     "Compare the bedroom chair and study chair. Will it fit under Belaya?",
+    "Will the bedroom chair fit under Belaya or the other desk?",
     "Between Belaya and the study desk, would the bedroom chair fit under it?"]) {
     const answer = explanation(home, q);
     assert.match(answer, /Which chair and desk/);

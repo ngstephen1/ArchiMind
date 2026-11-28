@@ -262,6 +262,8 @@ function fitEvidence(home, clause, manifest, chairRoom, deskRoom) {
     return "The saved manifest does not identify this home. Reopen the revision before checking its furniture.";
   const chairs = furnitureCandidates(home, clause, "chair", chairRoom);
   const desks = furnitureCandidates(home, clause, "desk", deskRoom);
+  if (/\b(?:other|another|either)\s+(?:(?:writing|desk|study|bedroom) )?(?:chair|desk|worktable)\b/i.test(clause))
+    return "Which chair and desk should I check? Name one pair and its room for each arrangement.";
   if (chairs.length > 1 || desks.length > 1)
     return "Which chair and desk pair should I check? Identify the pieces: " +
       [...chairs.map(item => chairRoom + " " + item.id), ...desks.map(item => deskRoom + " " + item.id)].join(", ") + ".";
@@ -279,7 +281,7 @@ function fitEvidence(home, clause, manifest, chairRoom, deskRoom) {
   const native = chair.id === "desk-chair" && home.rooms.find(part => part.design.room.id === chairRoom)?.designer_chair;
   const dimensions = native
     ? native.name + " has a native width of " + native.dimensions_wdh_m[0].toFixed(2) + " m. Its reserved footprint is " + chair.width_m.toFixed(2) + " × " + chair.depth_m.toFixed(2) + " m."
-    : "The writing chair is " + chair.width_m.toFixed(2) + " m wide.";
+    : (chair.id === "desk-chair" ? "The writing chair" : chair.name) + " is " + chair.width_m.toFixed(2) + " m wide.";
   return dimensions + " The closest edges of its footprint and the desk are " + gap(chair, desk).toFixed(2) +
     " m apart. " + verify + " " + source;
 }
