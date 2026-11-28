@@ -160,11 +160,23 @@
   "failures": {
     "missing_asset": "Desk shown as a placeholder",
     "after_restore": "verified",
-    "live_disabled": {
+    "missing_key": {
       "status": 400,
       "response": {
         "error": "Configure the server OPENAI_API_KEY to generate a home."
       }
+    },
+    "disabled_live_flag": {
+      "status": 400,
+      "response": {
+        "error": "Live interpretation is disabled on this server."
+      },
+      "nonempty_test_credential": "Local sentinel, no working credential or external call. Worker off.",
+      "jobs_events_revisions_before_and_after": [
+        0,
+        0,
+        2
+      ]
     }
   },
   "performance": [
@@ -268,7 +280,6 @@
     "jobs": 0,
     "events": 0
   },
-  "pdf_opened": false,
   "drawing_opened": "drawings/r2/bedroom-plan.svg",
   "page_errors": [],
   "provider_http_requests_seen": [],
@@ -278,10 +289,50 @@
     "paper": "A3 landscape",
     "cover_project": "1a3f1aff-0c41-4900-902f-34dc54050fda",
     "revision": 2,
-    "home_prefix": "8675fef1b5dc"
+    "home_prefix": "8675fef1b5dc",
+    "method": "Poppler pdfinfo and pdftotext; pdftoppm rendered all 12 pages; contact sheet inspected."
   },
   "human_observations": {
     "Nguyen": "pending",
     "Hieu": "pending"
+  },
+  "chrome_pdf_embed_detected": false,
+  "archived_job_replay": {
+    "source": "Original November 24 completed job database; copied privately and pointed the isolated project at its pre-apply revision zero. Original saved database and job/event rows were preserved. No new generation.",
+    "stored_job_and_events_sha256": "7d23999b0a563f4b9ecf569bd8b56ebf42fe596693fa1b55561055c3bc5c5f33",
+    "expected_routes": [
+      {
+        "study/living": 8.622,
+        "kitchen-dining/salon": 7.992,
+        "bedroom/bathroom": 14.118
+      },
+      {
+        "study/living": 3.253,
+        "kitchen-dining/salon": 3.29,
+        "bedroom/bathroom": 3.038
+      }
+    ],
+    "results": [
+      {
+        "viewport": [
+          1440,
+          1000
+        ],
+        "agent_replay": "A\nBrief & constraints\ncompleted · OpenAI · Interpret brief · 2.73 s\nB\nFurniture & references\ncompleted · Find eligible evidence · 0.02 s\nC\nLayout planner\ncompleted · Furnishing complete · 4.70 s\nD\nSpatial critic\ncompleted · OpenAI · Review plan images · 8.08 s\nE\nStyle & presentation\ncompleted · Prepare presentation · 8.10 s",
+        "layout_a_and_b_plans_differ": true,
+        "measures": "Layout A\nstudy to living via hall · 8.62 m\nkitchen-dining to salon via hall · 7.99 m\nbedroom to bathroom via hall · 14.12 m\nsalon · 4 seats at one table\nkitchen-dining · 4 seats at one table\nNarrowest modeled doorway 1.10 m · checked passage 0.65 m\nLayout B\nstudy to living via hall · 3.25 m\nkitchen-dining to salon via hall · 3.29 m\nbedroom to bathroom via hall · 3.04 m\nsalon · 4 seats at one table\nkitchen-dining · 4 seats at one table\nNarrowest modeled doorway 1.10 m · checked passage 0.65 m\n\nRoutes run between points inside the doorways. Check clear opening and door hardware on site.\n\nSelected furniture reservations",
+        "write_requests": []
+      },
+      {
+        "viewport": [
+          390,
+          844
+        ],
+        "agent_replay": "A\nBrief & constraints\ncompleted · OpenAI · Interpret brief · 2.73 s\nB\nFurniture & references\ncompleted · Find eligible evidence · 0.02 s\nC\nLayout planner\ncompleted · Furnishing complete · 4.70 s\nD\nSpatial critic\ncompleted · OpenAI · Review plan images · 8.08 s\nE\nStyle & presentation\ncompleted · Prepare presentation · 8.10 s",
+        "layout_a_and_b_plans_differ": true,
+        "measures": "Layout A\nstudy to living via hall · 8.62 m\nkitchen-dining to salon via hall · 7.99 m\nbedroom to bathroom via hall · 14.12 m\nsalon · 4 seats at one table\nkitchen-dining · 4 seats at one table\nNarrowest modeled doorway 1.10 m · checked passage 0.65 m\nLayout B\nstudy to living via hall · 3.25 m\nkitchen-dining to salon via hall · 3.29 m\nbedroom to bathroom via hall · 3.04 m\nsalon · 4 seats at one table\nkitchen-dining · 4 seats at one table\nNarrowest modeled doorway 1.10 m · checked passage 0.65 m\n\nRoutes run between points inside the doorways. Check clear opening and door hardware on site.\n\nSelected furniture reservations",
+        "write_requests": []
+      }
+    ]
   }
 }
