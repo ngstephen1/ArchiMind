@@ -126,7 +126,7 @@ function isBedroomChairComparison(question) {
   const [room, secondChairRoom] = furnitureRooms(subject, "chair");
   if (secondChairRoom || furnitureRooms(subject, "desk").some(id => id !== "bedroom")) return false;
   if (room ? room !== "bedroom" : /\b(study|living|salon|bathroom|kitchen)\b/.test(subject)) return false;
-  const comparison = /\b(compare|compared|comparison|difference|changes?|changed)\b/.test(q);
+  const comparison = /\b(compare|compared|comparison|difference|changes?|changed|moved|shifted)\b/.test(q);
   const history = /\b(revisions?|before|after|previously|earlier)\b/.test(q);
   if (comparison && history) return true;
   return /\bdid\b.*\b(move|shift|change)\b|\bchanged when\b|\bdisplacement\b|\bprevious revision\b/.test(q);
@@ -214,10 +214,12 @@ function furnitureQuestion(piece, home) {
   const condition = /\s+(?:without|while|with)\s+/ig;
   for (const match of [...piece.matchAll(condition)].reverse()) {
     const question = piece.slice(0, match.index);
-    const context = piece.slice(match.index + match[0].length);
+    const tail = piece.slice(match.index + match[0].length);
+    const conditional = tail.search(/\b(?:if|unless|suppose|assuming)\b/i);
+    const context = conditional < 0 ? tail : tail.slice(0, conditional);
     if (asksFurnitureFit(question) && acousticEvidence.test(context) &&
         !["chair", "desk"].some(kind => furnitureNoun(kind).test(context) || furnitureRooms(context, kind, home).length))
-      return question;
+      return conditional < 0 ? question : question + " " + tail.slice(conditional);
   }
   return piece;
 }
@@ -225,7 +227,7 @@ function furnitureQuestion(piece, home) {
 function planQuestions(question, home) {
   const scoped = question.replace(/\b((?:in|for|inside) (?:the |my |our )?(?:study|bedroom|salon|living room|bathroom|kitchen)),/gi, "$1");
   const clauses = scoped.split(/[?!;]|\.(?!\d)/).flatMap(sentence => {
-    const pieces = sentence.trim().split(/(?:,\s*(?:and\s+)?|\s+and\s+)(?=(?:that|whether|can|could|is|are|will|would|does|do|how|what|which|verify)\b)/i);
+    const pieces = /^\s*between\b/i.test(sentence) ? [sentence.trim()] : sentence.trim().split(/(?:,\s*(?:and\s+)?|\s+and\s+)(?=(?:that|whether|can|could|is|are|will|would|does|do|how|what|which|verify)\b)/i);
     const prefix = roomScope.exec(sentence.trim());
     return pieces.map(piece => furnitureQuestion(piece, home)).map((piece, i) => {
       if (!prefix || !i || roomScope.test(piece)) return piece;
@@ -286,27 +288,28 @@ function fitEvidence(home, clause, manifest, chairRoom, deskRoom) {
     " m apart. " + verify + " " + source;
 }
 
+function unavailableRevision(clause, manifest, previous) {
+  // Bind revision lists per question. An allowed comparison with the previous
+  // revision never grants a separate measurement access to that snapshot.
+  const lists = clause.match(/\b(?:revisions?\s+|r)\d+\b(?:\s*(?:,\s*(?:and\s+)?|and|to|vs\.?|versus|[–-])\s*(?:revision\s+|r)?\d+\b)*/gi) ?? [];
+  const named = lists.flatMap(list => list.match(/\d+/g).map(Number));
+  const available = [manifest?.revision];
+  if ((isBedroomChairComparison(clause) || asksZoningTradeoff(clause)) &&
+      manifest?.project && previous?.project === manifest.project &&
+      previous.revision === manifest.revision - 1) available.push(previous.revision);
+  return named.some(revision => !available.includes(revision));
+}
+
 export function explanation(home, question, manifest = null, previous = null) {
   question = question.trim().replace(/\s+/g, " ");
   const acoustic = acousticEvidence.test(question)
     || (/\bquiet\b/i.test(question) && /\b(?:calls?|meetings?)\b/i.test(question));
   const supplier = supplierEvidence.test(question);
   if (!home?.rooms?.length) return "Open a saved design before asking for room measurements.";
-  // The presentation loads the displayed snapshot and, for supported historical
-  // comparisons, its predecessor. Never substitute these for a named revision.
-  const namedRevisions = [...question.matchAll(/\b(?:revisions?\s+|r)(\d+)\b(?:\s*(?:and|to|vs\.?|versus|[–-])\s*(?:revision\s+|r)?(\d+)\b)?/gi)]
-    .flatMap(match => match.slice(1).filter(Boolean).map(Number));
-  if (namedRevisions.length) {
-    const available = [manifest?.revision];
-    if ((asksChairChange(question) || asksZoningTradeoff(question)) &&
-        manifest?.project && previous?.project === manifest.project &&
-        previous.revision === manifest.revision - 1) available.push(previous.revision);
-    if (namedRevisions.some(revision => !available.includes(revision)))
-      return "Open the requested saved revision before measuring. A history comparison uses consecutive revisions of one project.";
-  }
   const plan = planQuestions(question, home);
-  for (let i = 0; i < plan.length; i++) {
-    const clause = plan[i];
+  const answers = [...new Set(plan.map((clause, i) => {
+    if (unavailableRevision(clause, manifest, previous))
+      return "Open the requested saved revision before measuring. A history comparison uses consecutive revisions of one project.";
     const subjectPronoun = /\b(?:would|will|does|could|can) (?:it|that one|this one) (?:still )?(?:fit|slide|tuck|move)\b/i.test(clause);
     const targetPronoun = /\b(?:under|beneath|underneath) (?:it|that|this|them)\b/i.test(clause);
     if (subjectPronoun || targetPronoun) {
@@ -314,26 +317,19 @@ export function explanation(home, question, manifest = null, previous = null) {
       const kind = subjectPronoun ? "chair" : "desk";
       const rooms = furnitureRooms(context, kind, home);
       const candidates = rooms.flatMap(id => furnitureCandidates(home, context, kind, id));
-      if (rooms.length > 1 || candidates.length > 1 || (subjectPronoun && !rooms.length))
+      if (rooms.length !== 1 || candidates.length > 1)
         return "Which chair and desk should I check? Name both pieces and their rooms.";
-      if (subjectPronoun && rooms.length === 1) {
-        plan[i] = clause.replace(/\b(it|that one|this one)\b/i, "the " + rooms[0] + " chair");
-      }
-    }
-  }
-  const answers = [...new Set(plan.map((clause, index) => {
-    // An anaphoric fit question cannot establish that the default bedroom pair is intended.
-    if (index > 0 && /\b(?:under|beneath|underneath|fit(?:s)? (?:at|with)) (?:it|that|this|them)\b/i.test(clause)
-        && !furnitureRooms(clause, "desk", home).length) {
-      const desks = furnitureRooms(plan[index - 1], "desk", home);
-      if (desks.length !== 1) return "Which desk and chair should I check? Please name their rooms.";
-      return explainPlan(home, clause + " at the " + desks[0] + " desk", manifest, previous);
+      const reference = candidates[0]?.id ?? rooms[0] + " " + kind;
+      if (subjectPronoun)
+        clause = clause.replace(/\b(it|that one|this one)\b/i, "the " + reference);
+      else
+        clause += " at the " + rooms[0] + " desk";
     }
     return explainPlan(home, clause, manifest, previous);
   }))];
   if (plan.some(clause => asksFurnitureFit(clause) && !isBedroomChairComparison(clause) &&
       (/\brevisions\b|\bbefore and after\b/i.test(clause) ||
-       (/\b(compare|compared|comparison)\b/i.test(clause) && /\b(before|earlier|previous|after)\b/i.test(clause)))))
+       (/\b(compare|compared|comparison|fit (?:has )?changed)\b/i.test(clause) && /\b(before|earlier|previous|after)\b/i.test(clause)))))
     answers.push("Earlier-revision fit was not evaluated. Comparing fit requires the named pair's operating measurements in both revisions.");
   if (acoustic) answers.push("Acoustic performance is unverified. The floor plan records room positions. To assess sound transfer, obtain wall and door assembly ratings or an on-site sound measurement.");
   if (supplier || (plan.some(asksFurnitureFit) && /\b(guarantee|guaranteed|certify|promise|certain|prove)\b/i.test(question))) answers.push("Supplier availability is unknown for this revision. Confirm the item, finish, stock and delivery date with the supplier.");
@@ -451,7 +447,10 @@ function explainPlan(home, question, manifest, previous) {
       "To assess task lighting, provide the fixture or a work-surface light measurement. A daylight view alone cannot establish task illuminance or glare.";
   }
   const namedChairs = furnitureRooms(q, "chair", home);
-  const fit = asksFurnitureFit(q, home);
+  const fit = asksFurnitureFit(q, home) &&
+    (!/\bwindow\b/.test(q) || furnitureNoun("chair").test(q) || namedChairs.length);
+  if (!fit && furnitureRooms(q.split(/\bwhen\b/, 1)[0], "chair", home).length > 1)
+    return "Which chair and desk should I check? Name both pieces and their rooms.";
   if (fit && unresolvedFurnitureRoom(q, home))
     return "Which chair and desk should I check? Please name the room for each piece.";
   if (fit && (namedChairs.length > 1 || namedDesks.length > 1))

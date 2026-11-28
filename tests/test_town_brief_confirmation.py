@@ -2094,3 +2094,12 @@ def test_asserted_compound_objection_remains_a_lower_bound(width, rejected):
         Brief(compare_tradeoffs=True, passage_m=width), message, None
     )
     assert any("width you rejected" in q for q in questions) is rejected
+
+
+def test_declining_site_check_keeps_independently_requested_passage():
+    brief, questions = requirement_controls(
+        Brief(compare_tradeoffs=True),
+        "Don't check whether a 75 cm clear passage is too narrow; use a 90 cm clear passage.",
+        None,
+    )
+    assert not questions and brief.passage_m == 0.9

@@ -448,3 +448,23 @@ test("explicit revision numbers cannot silently select the displayed furniture i
   }
   assert.match(explanation(home, "Compare the bedroom chair in revisions 1 and 2.", manifest, previous), /Displacement/);
 });
+
+test("compound answers preserve independent window, fit and revision scopes", () => {
+  const home = JSON.parse(readFileSync(new URL("../town/showcase.json", import.meta.url)));
+  const manifest = {project:"case",revision:2,home_id:home.id};
+  const previous = {project:"case",revision:1,home:structuredClone(home)};
+  const ask = q => explanation(home, q, manifest, previous);
+  assert.match(ask("How much clearance is there between the bedroom desk and the window?"), /nearest window center/);
+  const q = "Will the bedroom chair fit under Belaya with minimal noise transfer to the study if I move it closer?";
+  assert.match(ask(q), /Preview the proposed.*Acoustic performance/);
+  assert.doesNotMatch(ask(q), /m apart/);
+  assert.match(ask("Verify if the bedroom chair moved between revisions."), /Displacement/);
+  assert.match(ask("How has the bedroom chair’s fit changed after moving it?"), /Earlier-revision fit/);
+  assert.match(ask("Compare the bedroom chair in revisions 1, 2 and 3."), /Open the requested saved revision/);
+  const time = ask("Compare the bedroom chair between revisions 1 and 2. How far was Belaya from the window in revision 1?");
+  assert.match(time, /Displacement.*Open the requested saved revision/);
+  assert.doesNotMatch(time, /nearest window/);
+  const follow = ask("How far is Belaya from the window? How far is the study desk from the window? Can the bedroom chair fit under it?");
+  assert.match(follow, /Belaya.*window.*study.*window.*Which chair and desk/);
+  assert.doesNotMatch(follow, /m apart/);
+});

@@ -670,6 +670,13 @@ def _width_objection_scope(prefix):
         return "conditional"
     sentence = re.split(r"\bbut\b", sentence)[-1]
     if re.search(
+        r"\b(?:do not|don['’]t|no need to|need not|without)\s+"
+        r"(?:check(?:ing)?|verify(?:ing)?|investigat(?:e|ing)|ask(?:ing)?)\s+"
+        r"(?:if|whether)\b[^,;.!?]*$",
+        sentence,
+    ):
+        return "declined"
+    if re.search(
         r"\b(?:whether|(?:check|verify|investigate|see) if)\b[^,;.!?]*$", sentence
     ):
         return "question"
