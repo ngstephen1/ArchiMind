@@ -114,3 +114,11 @@ See the [book inspection and handoff verification](../nov24-fresh-book).
 The release and independent operator checks are tracked in
 [#70](https://github.com/ngstephen1/ArchiMind/issues/70) and
 [#72](https://github.com/ngstephen1/ArchiMind/issues/72).
+
+On November 28 an automated rehearsal repeated these steps on merged commit
+`553795b`. Both screen sizes reopened both revisions. The chair moved 300 mm,
+and the saved home recovered from a missing mesh and a disabled generation
+request. The signed-in download passed all 32 file checks. The signed-out
+download returned HTTP 404. Nguyen and Hieu still have to record their own
+observations for [#70](https://github.com/ngstephen1/ArchiMind/issues/70).
+[Browser captures](rehearsal-main-553795b.jpg) · [Answers, hashes and frame times](rehearsal-main-553795b.json)

@@ -1,0 +1,287 @@
+{
+  "reviewer": "Codex / delegated independent technical operator",
+  "runtime": "553795bae4f3a0f0687495cb75116a5d8c5a2952",
+  "project": "1a3f1aff-0c41-4900-902f-34dc54050fda",
+  "portable_zip_sha256": "3d3af89e785593ac8772c07594d7eca5e3374780eb9aaedb4e603e9b8d4b03c0",
+  "artifact_id": 14834053043,
+  "artifact_download_sha256": "2797b94bb23f2f04d6d4a743c30740677ba6296db6d881239b82d4ae52226063",
+  "archive_files_checked": 32,
+  "health": {
+    "town": 200,
+    "editor": 200
+  },
+  "viewports": [
+    {
+      "width": 1440,
+      "height": 1000,
+      "revision": 1,
+      "board": "Saved revision 1 · 15 × 16 m · d49a87b77fe4",
+      "photos": 3,
+      "room": "Bedroom",
+      "desk": "verified",
+      "viewport_css": [
+        1440,
+        1000
+      ]
+    },
+    {
+      "width": 1440,
+      "height": 1000,
+      "revision": 2,
+      "board": "Saved revision 2 · 15 × 16 m · 8675fef1b5dc",
+      "photos": 3,
+      "room": "Bedroom",
+      "desk": "verified",
+      "viewport_css": [
+        1440,
+        1000
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "revision": 1,
+      "board": "Saved revision 1 · 15 × 16 m · d49a87b77fe4",
+      "photos": 3,
+      "room": "Bedroom",
+      "desk": "verified",
+      "viewport_css": [
+        390,
+        844
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "revision": 2,
+      "board": "Saved revision 2 · 15 × 16 m · 8675fef1b5dc",
+      "photos": 3,
+      "room": "Bedroom",
+      "desk": "verified",
+      "viewport_css": [
+        390,
+        844
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "viewport": 1440,
+      "revision": 1,
+      "kind": "chair fit",
+      "answer": "Project 1a3f1aff-0c41-4900-902f-34dc54050fda · Revision 1 · The writing chair is 0.48 m wide. The closest edges of its footprint and the desk are 0.06 m apart. Under-desk knee clearance has not been measured. Can you provide the clear width between supports and the floor-to-underside height? Source: bedroom desk-chair and belaya footprints.",
+      "match": true
+    },
+    {
+      "viewport": 1440,
+      "revision": 2,
+      "kind": "chair fit",
+      "answer": "Project 1a3f1aff-0c41-4900-902f-34dc54050fda · Revision 2 · The writing chair is 0.48 m wide. The closest edges of its footprint and the desk are 0.36 m apart. Under-desk knee clearance has not been measured. Can you provide the clear width between supports and the floor-to-underside height? Source: bedroom desk-chair and belaya footprints.",
+      "match": true
+    },
+    {
+      "viewport": 1440,
+      "revision": 2,
+      "kind": "saved edit",
+      "answer": "Project 1a3f1aff-0c41-4900-902f-34dc54050fda · Revision 2 · Bedroom desk-chair footprint origin, revision 1: (0.560, 4.131) m; revision 2: (0.560, 3.831) m. Displacement: 0.300 m. Closest footprint gap to belaya: 0.060 m before and 0.360 m after. Source: saved bedroom furniture coordinates."
+    },
+    {
+      "viewport": 390,
+      "revision": 1,
+      "kind": "chair fit",
+      "answer": "Project 1a3f1aff-0c41-4900-902f-34dc54050fda · Revision 1 · The writing chair is 0.48 m wide. The closest edges of its footprint and the desk are 0.06 m apart. Under-desk knee clearance has not been measured. Can you provide the clear width between supports and the floor-to-underside height? Source: bedroom desk-chair and belaya footprints.",
+      "match": true
+    },
+    {
+      "viewport": 390,
+      "revision": 2,
+      "kind": "chair fit",
+      "answer": "Project 1a3f1aff-0c41-4900-902f-34dc54050fda · Revision 2 · The writing chair is 0.48 m wide. The closest edges of its footprint and the desk are 0.36 m apart. Under-desk knee clearance has not been measured. Can you provide the clear width between supports and the floor-to-underside height? Source: bedroom desk-chair and belaya footprints.",
+      "match": true
+    },
+    {
+      "viewport": 390,
+      "revision": 2,
+      "kind": "saved edit",
+      "answer": "Project 1a3f1aff-0c41-4900-902f-34dc54050fda · Revision 2 · Bedroom desk-chair footprint origin, revision 1: (0.560, 4.131) m; revision 2: (0.560, 3.831) m. Displacement: 0.300 m. Closest footprint gap to belaya: 0.060 m before and 0.360 m after. Source: saved bedroom furniture coordinates."
+    }
+  ],
+  "links": {
+    "1": {
+      "anchors": [
+        {
+          "text": "Download bedroom manifest",
+          "download": "bedroom-r1-0c0798b00157.json",
+          "url": "object URL"
+        },
+        {
+          "text": "Download whole-home scene manifest",
+          "download": "home-r1-d49a87b77fe4.json",
+          "url": "object URL"
+        }
+      ],
+      "board_copy": "Download bedroom manifest\n\nDownload whole-home scene manifest\n\nOffline renders have not been published for this exact revision.",
+      "has_revision2_package_link": false
+    },
+    "2": {
+      "anchors": [
+        {
+          "text": "Download bedroom manifest",
+          "download": "bedroom-r2-fa19652de9d7.json",
+          "url": "object URL"
+        },
+        {
+          "text": "Download whole-home scene manifest",
+          "download": "home-r2-8675fef1b5dc.json",
+          "url": "object URL"
+        },
+        {
+          "text": "Download the revision 2 rehearsal package (ZIP)",
+          "download": "",
+          "url": "https://github.com/ngstephen1/ArchiMind/actions/runs/45207279553/artifacts/14834053043"
+        }
+      ],
+      "board_copy": "Download bedroom manifest\n\nDownload whole-home scene manifest\n\nDownload the revision 2 rehearsal package (ZIP)\n\nOpen Client-Book.pdf inside the ZIP. The editable files are in Designer-Handoff.zip. Sign in to GitHub before downloading. GitHub shows a 404 when signed out.",
+      "has_revision2_package_link": true
+    }
+  },
+  "saved_revisions": {
+    "1": {
+      "home_id": "d49a87b77fe4f85e9012ef7d391262189aefca508b805b2ecd702d666b79c67a",
+      "snapshot_sha256": "e88700a59400f1718cf94a304c11b4f7a6a11f58a813141bf94b967ee9953d87",
+      "manifest_sha256": "81acf4e5cf41a289b1d37104bce62b3e3f2a6592a77aeeab5899669685f8a139"
+    },
+    "2": {
+      "home_id": "8675fef1b5dc2d9006d4847b585825273a48655e1d2c7a464888ec79892bcd61",
+      "snapshot_sha256": "e5fd4343a5e5de05954c5d340c197d3de6177a3e828dafe419dfe494e835eb00",
+      "manifest_sha256": "26d5d744f3faf0adb9d3686a530d4d5290041d40db66e0c3cab5877238bdf11d"
+    }
+  },
+  "failures": {
+    "missing_asset": "Desk shown as a placeholder",
+    "after_restore": "verified",
+    "live_disabled": {
+      "status": 400,
+      "response": {
+        "error": "Configure the server OPENAI_API_KEY to generate a home."
+      }
+    }
+  },
+  "performance": [
+    {
+      "quality": "High",
+      "seconds": 30.0,
+      "frames": 1800,
+      "median_frame_ms": 16.7,
+      "p95_frame_ms": 16.8,
+      "viewport": [
+        1440,
+        1000
+      ],
+      "method": "Browser requestAnimationFrame intervals over a 30 s scripted walkthrough; WASD translation and turns; headless Chrome, power and WebGL renderer listed in hardware."
+    },
+    {
+      "quality": "Low",
+      "seconds": 30.0,
+      "frames": 1800,
+      "median_frame_ms": 16.7,
+      "p95_frame_ms": 16.8,
+      "viewport": [
+        1440,
+        1000
+      ],
+      "method": "Browser requestAnimationFrame intervals over a 30 s scripted walkthrough; WASD translation and turns; headless Chrome, power and WebGL renderer listed in hardware."
+    }
+  ],
+  "artifact_checksums": {
+    "Client-Book.pdf": "1205af8dd7f3b9b1541776c829eb8cd7f637a34f7c962b3a62efec50bfda8b63",
+    "Designer-Handoff.zip": "13e200835b80ae65c8fe9247623e1f76d6ec489aee2cf1ce8e72b8c20e63265a"
+  },
+  "desktop_operator": "Headless Google Chrome on the local Mac. No named owner, venue or in-person observation is represented.",
+  "before": {
+    "snapshots": [
+      [
+        1,
+        "85400f7760c0710ec5628b80a6b1a38d342b5ebcc4ed2529ef536c8765a9dd1a"
+      ],
+      [
+        2,
+        "5def299cddbc23cb6c5005fcebf0d13f826f854c14751f421f24f4a39945aeed"
+      ]
+    ],
+    "jobs": 0,
+    "events": 0
+  },
+  "archive_only": {
+    "commit": "e0d70e816e77574568f4c726e1af743c21c7ee2d",
+    "time_to_preview_s": 8.56,
+    "routes": [
+      {
+        "study/living": 8.622,
+        "kitchen-dining/salon": 7.992,
+        "bedroom/bathroom": 14.118
+      },
+      {
+        "study/living": 3.253,
+        "kitchen-dining/salon": 3.29,
+        "bedroom/bathroom": 3.038
+      }
+    ],
+    "provider_outcomes": [
+      {
+        "task": "OpenAI · Interpret brief",
+        "state": "completed",
+        "time": 1795417280.7382882
+      },
+      {
+        "task": "OpenAI · Generate styling direction",
+        "state": "completed",
+        "time": 1795417282.073954
+      },
+      {
+        "task": "OpenAI · Review plan images",
+        "state": "completed",
+        "time": 1795417286.102413
+      }
+    ],
+    "source": "docs/data/nov24-fresh-live/receipt.json and events.json",
+    "interpretation": "No generation was performed in the portable zero-job replay. Agent timings and two alternatives are historical observations."
+  },
+  "browser": "158.0.8127.38",
+  "hardware": {
+    "model": "Mac17,3",
+    "cpu": "Apple M5",
+    "power": "Now drawing from 'Battery Power'",
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)"
+  },
+  "after": {
+    "snapshots": [
+      [
+        1,
+        "85400f7760c0710ec5628b80a6b1a38d342b5ebcc4ed2529ef536c8765a9dd1a"
+      ],
+      [
+        2,
+        "5def299cddbc23cb6c5005fcebf0d13f826f854c14751f421f24f4a39945aeed"
+      ]
+    ],
+    "jobs": 0,
+    "events": 0
+  },
+  "pdf_opened": false,
+  "drawing_opened": "drawings/r2/bedroom-plan.svg",
+  "page_errors": [],
+  "provider_http_requests_seen": [],
+  "anonymous_handoff_download_http_status": 404,
+  "pdf_inspection": {
+    "pages": 12,
+    "paper": "A3 landscape",
+    "cover_project": "1a3f1aff-0c41-4900-902f-34dc54050fda",
+    "revision": 2,
+    "home_prefix": "8675fef1b5dc"
+  },
+  "human_observations": {
+    "Nguyen": "pending",
+    "Hieu": "pending"
+  }
+}
