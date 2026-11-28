@@ -292,10 +292,10 @@ function fitEvidence(home, clause, manifest, chairRoom, deskRoom) {
 }
 
 function namedRevisions(clause) {
-  const number = String.raw`\d+\b(?!\s*(?:cm|mm|m|metres?|meters?|degrees?|chairs?|seats?)\b)`;
+  const inferredNumber = String.raw`\d+\b(?!\s*(?:cm|mm|m|metres?|meters?|degrees?|chairs?|seats?)\b)`;
   const prefix = String.raw`(?:revisions?\s+|r)`;
   const join = String.raw`(?:,\s*(?:and\s+)?|and|to|vs\.?|versus|[–-])`;
-  const list = new RegExp(String.raw`\b${prefix}${number}(?:\s*${join}\s*${prefix}?${number})*`, "gi");
+  const list = new RegExp(String.raw`\b${prefix}\d+\b(?:\s*${join}\s*(?:${prefix}\d+\b|${inferredNumber}))*`, "gi");
   return [...new Set((clause.match(list) ?? []).flatMap(match => match.match(/\d+/g).map(Number)))];
 }
 
@@ -311,7 +311,7 @@ function unavailableRevision(clause, named, manifest, previous) {
 
 function bindPronouns(clause, context, home) {
   const subject = /\b((?:would|will|does|could|can) )(?:(?:it|that one|this one))(?= (?:still )?(?:fit|slide|tuck|move)\b)/i;
-  const target = /\b((?:under(?:neath)?|beneath|fit(?:s)? (?:at|with)) )(?:it|that|this|them)\b/i;
+  const target = /\b((?:under(?:neath)?|beneath|fit(?:s)? (?:at|with)) )(?:it|them|(?:that|this) one|(?:that|this)(?=$|[,;.!?]|\s+(?:in|after|before|with|while|if)\b))\b/i;
   for (const [kind, role] of [["chair", subject], ["desk", target]]) {
     if (!role.test(clause)) continue;
     const rooms = furnitureRooms(context, kind, home);
@@ -335,14 +335,14 @@ export function explanation(home, question, manifest = null, previous = null) {
   const answers = [...new Set(plan.map((clause, i) => {
     const named = namedRevisions(clause);
     const referring = /\b(?:that|same|those) revisions?\b/i.test(clause);
-    if (named.length) lastNamed = named;
+    if (!referring || named.length) lastNamed = named.length ? named : [manifest?.revision];
     if ((referring && lastNamed.length !== 1) ||
         unavailableRevision(clause, referring ? lastNamed : named, manifest, previous))
       return "Open the requested saved revision before measuring. A history comparison uses consecutive revisions of one project.";
     // A list of candidate items can be a lead-in to a follow-up, rather
     // than a request to calculate a measurement for the list itself.
     if (i + 1 < plan.length && /\b(?:it|that one|this one|them)\b/i.test(plan[i + 1]) &&
-        !/\b(?:what|where|why|which|how|whether|compare|check|verify|distance|gap|clearance|fit|measure|changed)\b/i.test(clause))
+        !/\b(?:what|where|why|which|how|whether|did|does|do|will|was|were|can|could|would|is|are|has|have|moved?|shifted?|compare|check|verify|distance|gap|clearance|fit|measure|changed)\b/i.test(clause))
       return "";
     const resolved = bindPronouns(clause, plan.slice(0, i + 1).join(" "), home);
     if (resolved === null) return "Which chair and desk should I check? Name both pieces and their rooms.";

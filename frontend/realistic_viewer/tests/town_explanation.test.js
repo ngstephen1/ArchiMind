@@ -490,3 +490,16 @@ test("reference ranges, units and pronouns stay with their requested snapshots a
   const between = ask("Between the bedroom desk and window how much clearance is there, and will my bedroom chair fit under Belaya?");
   assert.match(between, /nearest window center.*m apart/);
 });
+
+test("a revision-qualified noun, independent motion question and local deictic desk keep their scope", () => {
+  const home = JSON.parse(readFileSync(new URL("../town/showcase.json", import.meta.url)));
+  const manifest = {project:"case",revision:2,home_id:home.id};
+  const previous = {project:"case",revision:1,home:structuredClone(home)};
+  const ask = q => explanation(home, q, manifest, previous);
+  const earlier = ask("Will the revision 1 chair fit under Belaya?");
+  assert.match(earlier,/Open the requested saved revision/);
+  assert.doesNotMatch(earlier,/m apart/);
+  assert.match(ask("Did the bedroom chair move? Will it fit under Belaya?"), /Displacement.*clear width/);
+  assert.match(ask("How far is Belaya from the window? Will the bedroom chair fit at that study desk?"), /chair is in the bedroom.*desk is in the study/);
+  assert.match(ask("How far is Belaya from the window? Will the bedroom chair fit under Belaya in the same revision?"), /nearest window.*m apart/);
+});
