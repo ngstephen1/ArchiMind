@@ -386,3 +386,50 @@ test("a present-position fit question uses the displayed revision and identifies
   assert.match(explanation(home, "Will the bedroom chair fit under Belaya in its current position?"), /Source: bedroom desk-chair and belaya/);
   assert.match(explanation(home, "How did the bedroom chair fit under Belaya before the move compared with now?"), /Earlier-revision fit was not evaluated/);
 });
+
+test("saved pair binding handles ancillary conditions, explicit aliases and temporal context", () => {
+  const {home, manifest} = selected();
+  for (const q of [
+    "Will the bedroom chair fit under Belaya with minimal noise transfer to the study?",
+    "Will the bedroom chair fit under Belaya while keeping sound out of the study?",
+    "Can the chair in the bedroom tuck beneath Belaya with very little noise reaching the salon?",
+  ]) {
+    const answer = explanation(home, q, manifest);
+    assert.match(answer, /0.06 m apart.*bedroom desk-chair and belaya footprints in revision 1.*Acoustic performance is unverified/);
+  }
+  const changed = "Does the bedroom chair fit under Belaya after I changed its position?";
+  assert.doesNotMatch(explanation(home, changed, manifest), /Earlier-revision fit/);
+  assert.match(explanation(home, "Could it fit under Belaya if I move it?", manifest), /Which chair and desk/);
+  assert.doesNotMatch(explanation(home, "Would the bedroom chair fit if we shifted it?", manifest), /\d\.\d+ m/);
+});
+
+test("multiple candidates never silently select the default bedroom furniture", () => {
+  const home = JSON.parse(readFileSync(new URL("../town/showcase.json", import.meta.url)));
+  const bedroom = home.rooms.find(x => x.design.room.id === "bedroom");
+  const chair = bedroom.design.furniture.find(x => x.id === "desk-chair");
+  bedroom.design.furniture.push({...chair, id:"spare-seat", name:"Guest perch", x_m:0.2});
+  const study = home.rooms.find(x => x.design.room.id === "study");
+  study.design.furniture.push({...chair, id:"visitor-chair", name:"Visitor chair"});
+  for (const q of ["Would the bedroom chair fit under Belaya?",
+    "Compare the bedroom chair and study chair. Will it fit under Belaya?",
+    "Between Belaya and the study desk, would the bedroom chair fit under it?"]) {
+    const answer = explanation(home, q);
+    assert.match(answer, /Which chair and desk/);
+    assert.doesNotMatch(answer, /\d\.\d+ m/);
+  }
+  assert.match(explanation(home, "Will the bedroom Guest perch fit under Belaya?"), /spare-seat and belaya/);
+  assert.match(explanation(home, "How far is the living room desk from its window?"), /No desk is recorded.*living/);
+});
+
+test("verify if resolves history and a replaced model cannot inherit an old displacement", () => {
+  const {home, manifest} = selected();
+  const previous = {project:manifest.project,revision:manifest.revision,home:structuredClone(home)};
+  manifest.revision++;
+  const q = "Verify if the bedroom chair’s position changed between revisions.";
+  assert.equal(asksChairChange(q), true);
+  assert.match(explanation(home, q, manifest, previous), /revision 1.*revision 2.*Displacement/);
+  home.rooms[0].designer_chair = {name:"Sage chair",binding:{sha256:"replacement"},dimensions_wdh_m:[.45,.5,.8]};
+  const answer = explanation(home, q, manifest, previous);
+  assert.match(answer, /desk-chair was replaced: revision 1.*revision 2 contains Sage chair.*belaya/);
+  assert.doesNotMatch(answer, /Displacement:/);
+});

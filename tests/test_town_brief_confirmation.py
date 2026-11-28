@@ -2070,3 +2070,27 @@ def test_a_contrasting_objection_is_independent_of_an_embedded_question(prefix):
     text = f"{prefix} but a 60 cm clear passage is too narrow for our wheelchair."
     _, questions = requirement_controls(Brief(compare_tradeoffs=True), text, None)
     assert any("width you rejected" in q for q in questions)
+
+
+@pytest.mark.parametrize("width", [0.60, 0.75, 0.9])
+def test_compound_site_question_requests_measurement_without_rejecting_width(width):
+    message = (
+        "Can you investigate whether not only the entry door, but also the "
+        "75 cm clear passage is too narrow for our wheelchair?"
+    )
+    _, questions = requirement_controls(
+        Brief(compare_tradeoffs=True, passage_m=width), message, None
+    )
+    assert any(
+        "general modeled passage cannot establish physical fit" in q for q in questions
+    )
+    assert not any("width you rejected" in q for q in questions)
+
+
+@pytest.mark.parametrize("width,rejected", [(0.6, True), (0.75, True), (0.9, False)])
+def test_asserted_compound_objection_remains_a_lower_bound(width, rejected):
+    message = "We checked on site: not only our entry but also a 75 cm clear passage is too narrow."
+    _, questions = requirement_controls(
+        Brief(compare_tradeoffs=True, passage_m=width), message, None
+    )
+    assert any("width you rejected" in q for q in questions) is rejected

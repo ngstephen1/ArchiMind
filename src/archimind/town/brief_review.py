@@ -657,21 +657,32 @@ def _circulation_text(message):
     return ". ".join(_affirmative_clauses(text))
 
 
-def _asserts_width_objection(prefix):
-    # Conditional scope can govern both sides of "and". A negation of an
-    # independent fact, e.g. "we don't need a salon, and ...", cannot.
+def _width_objection_scope(prefix):
     sentence = re.split(r"[;!?]|\.(?!\d)", prefix.lower())[-1]
-    # A fronted condition scopes everything up to its comma. An embedded
-    # question about a different design decision ends at an independent contrast.
+    # A correlative “but also” joins subjects under one governing question.
+    # A subsequent independent “but” can introduce a definite objection.
+    sentence = re.sub(
+        r"\bnot only\b([^;!?]*?),?\s*\bbut\s+(?:also\s+)?",
+        r"\1 and ",
+        sentence,
+    )
     if re.match(r"\s*(?:if|whether|unless)\b[^,]*$", sentence):
-        return False
+        return "conditional"
     sentence = re.split(r"\bbut\b", sentence)[-1]
+    if re.search(
+        r"\b(?:whether|(?:check|verify|investigate|see) if)\b[^,;.!?]*$", sentence
+    ):
+        return "question"
     sentence = re.sub(r"\b(?:no doubt|without (?:a )?doubt)\b", "certain", sentence)
-    if re.search(r"\b(?:if|whether|unless|doubt)\b[^,;.!?]*$", sentence):
-        return False
+    if re.search(r"\b(?:if|unless|doubt)\b[^,;.!?]*$", sentence):
+        return "conditional"
     governing = re.split(r",?\s+and\s+(?=(?:(?:the|an?)\s+)?$)", sentence)[-1]
     clauses = _affirmative_clauses(governing + " __objection__")
-    return any(part.endswith("__objection__") for part in clauses)
+    return (
+        "asserted"
+        if any(part.endswith("__objection__") for part in clauses)
+        else "conditional"
+    )
 
 
 def _widths(text):
@@ -1095,7 +1106,15 @@ def requirement_controls(brief, message, previous, *, evaluate_passage=True):
         for match in REJECTED_WIDTH.finditer(message):
             # Keep the negation inside "will not fit" intact, while checking
             # whether the client actually asserts the objection.
-            if not _asserts_width_objection(message[: match.start()]):
+            scope = _width_objection_scope(message[: match.start()])
+            if scope == "question":
+                questions.append(
+                    "What clear opening and operating width have you measured on site? "
+                    "Confirm the doorway and the space the intended user needs. "
+                    "The general modeled passage cannot establish physical fit."
+                )
+                continue
+            if scope != "asserted":
                 continue
             rejected = _widths(match[0].lower())
             if rejected and (
