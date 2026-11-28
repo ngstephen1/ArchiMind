@@ -51,7 +51,7 @@
 
 ---
 
-[Try the saved Town home editor](docs/data/milestone7/README.md) to edit furniture, renovate a partition, change finishes, compare saved cameras, or join photographed rooms.
+[Watch the 1:48 Town walkthrough](docs/media/town-editor/README.md) or [try the saved Town home editor](docs/data/milestone7/README.md) to edit furniture, renovate a partition, change finishes, compare saved cameras, or join photographed rooms.
 
 ## Overview
 

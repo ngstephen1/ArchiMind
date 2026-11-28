@@ -35,7 +35,7 @@ def test_receipt_records_owner_authorization():
 
 def test_chain_without_style_packs_is_the_pre_11a_state():
     before = expected_pins(ROOT, include_style_packs=False)
-    after = expected_pins(ROOT)
+    after = expected_pins(ROOT, through_style_packs=True)
     migrations = json.loads((ROOT / "docs/data/STYLE_PACKS_11A.json").read_text())[
         "authorized_migrations"
     ]

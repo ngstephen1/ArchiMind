@@ -21,26 +21,21 @@ def main() -> None:
     st.title("ArchiMind AI")
     st.subheader("AI Interior Design & 3D Spatial Planning")
     st.write(
-        "ArchiMind AI is an interior design prototype being developed to turn "
-        "natural-language room requirements into validated floor plans and "
-        "interactive 3D interiors."
+        "Plan a bedroom, compare validated layouts, or build a furnished concept in 3D Studio."
     )
-
-    phase, status = st.columns(2)
-    phase.metric("Current development phase", "Task 09A")
-    status.metric("Application status", "Running")
     st.link_button("Open 3D Studio", "?workspace=studio")
 
-    st.divider()
-    st.subheader("Planned capabilities")
+    st.subheader("Choose a workspace")
     st.markdown(
-        "- Richer AI-assisted room planning and targeted revisions\n"
-        "- Full 3D furniture asset catalog\n"
-        "- Versioned projects and export"
-    )
-    st.caption(
-        "The capabilities above remain future work. Opt-in Chat bedroom, the optional design agent, qualified catalog retrieval, deterministic layout generation, "
-        "spatial validation, synchronized selected 2D/3D layouts, optional interior styling, and standalone sample previews are available below."
+        "- **Bedroom planner** · Generate layouts for the sample room offline. With the chat launcher running, choose **Chat bedroom** "
+        "in the layout generator to describe a rectangular bedroom. Review the "
+        "specification before generating alternatives.\n"
+        "- **3D Studio** · Load an example furnishing plan and build it offline, "
+        "or propose a custom plan with live creation enabled.\n"
+        "- **Town** · Open a saved whole home to edit furniture, change finishes, "
+        "renovate a partition, or compare two revisions from the same camera. "
+        "[Local Town setup instructions]"
+        "(https://github.com/ngstephen1/ArchiMind/tree/main/docs/media/woodland-room-edits)"
     )
 
     st.divider()

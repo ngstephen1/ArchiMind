@@ -33,9 +33,18 @@ def staged_sha256(path: str) -> str:
 def main() -> int:
     before = expected_pins(ROOT, include_style_packs=False)
     receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
+    # Later receipts own the final staged bytes for these paths. Walk them back
+    # before attributing a difference to the original 11A migration.
+    guide = json.loads((ROOT / "docs/data/TOWN_WORKSPACE_GUIDE.json").read_text())
+    later_steps = (guide["authorized_migrations"], receipt["merge_review_migrations"])
     migrations = {}
     for path in sorted(before):
         after = staged_sha256(path)
+        for step in later_steps:
+            if path in step:
+                if after != step[path]["after_sha256"]:
+                    raise ValueError(f"{path} differs from its later migration receipt")
+                after = step[path]["before_sha256"]
         if after != before[path]:
             migrations[path] = {"before_sha256": before[path], "after_sha256": after}
     receipt["authorized_migrations"] = migrations

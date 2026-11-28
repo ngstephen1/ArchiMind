@@ -1,0 +1,10 @@
+{
+  "baseline": "553795bae4f3a0f0687495cb75116a5d8c5a2952",
+  "change": "Replace historical phase and roadmap labels with current workspace navigation.",
+  "authorized_migrations": {
+    "app.py": {
+      "before_sha256": "0598cb97463e053e59885c72c57cdba3c1731fd02f388007e3216ca879a78ea9",
+      "after_sha256": "e6e52cb4331032e35ac6f8c13ecb49aa0020d7014bcacd9cc7b132e8ee57d49e"
+    }
+  }
+}

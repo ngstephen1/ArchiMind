@@ -1,0 +1,144 @@
+1
+00:00:00,000 --> 00:00:02,800
+Inside the finished salon.
+This is the edited home. Follow the saved changes from the first floor plan to this render.
+
+2
+00:00:02,800 --> 00:00:05,900
+Edit the home you can walk through.
+Follow the furniture, finishes and openings through saved revisions.
+
+3
+00:00:05,900 --> 00:00:08,000
+Inside the furnished six-room home.
+Three-dimensional cutaways show the furniture before the first edit.
+
+4
+00:00:08,000 --> 00:00:10,100
+Inside the furnished six-room home.
+Three-dimensional cutaways show the furniture before the first edit.
+
+5
+00:00:10,100 --> 00:00:12,200
+Inside the furnished six-room home.
+Three-dimensional cutaways show the furniture before the first edit.
+
+6
+00:00:12,200 --> 00:00:16,600
+Move the table away from the sofa.
+Watch the original marble table move out of the seating group into the foreground.
+
+7
+00:00:16,600 --> 00:00:20,200
+Select the salon coffee table.
+“Replace this with a round table and keep a 90 cm route from the door to the sofa.”
+
+8
+00:00:20,200 --> 00:00:25,700
+A different shape changes the seating group.
+The rectangular marble table becomes a round oak pedestal. The camera stays fixed.
+
+9
+00:00:25,700 --> 00:00:28,900
+Try a second arrangement.
+In a separate copy of the salon, rotate the same marble table by 90°.
+
+10
+00:00:28,900 --> 00:00:31,900
+Duplicate the table.
+The new piece has its own identity. The original stays where it was.
+
+11
+00:00:31,900 --> 00:00:34,900
+Remove just the duplicate.
+The back table disappears. The rotated original stays in the foreground.
+
+12
+00:00:34,900 --> 00:00:38,300
+Give the salon dark green walls.
+The finish chat targets this room. Review the proposed surface before saving.
+
+13
+00:00:38,300 --> 00:00:43,600
+Same furniture. New wall finish.
+Watch the wall behind the dining table as the salon changes from plaster to dark green.
+
+14
+00:00:43,600 --> 00:00:48,000
+Change the floors throughout the home.
+Compare the oak and walnut floor finishes in the same six-room plan.
+
+15
+00:00:48,000 --> 00:00:52,200
+Apply sage to one piece.
+Only the selected coffee table changes. The walnut floor and dark green walls carry forward.
+
+16
+00:00:52,200 --> 00:00:55,600
+Bookmark a walking view.
+Town saves the room, eye position, direction, field of view and framing.
+
+17
+00:00:55,600 --> 00:01:01,000
+Drag across the saved revisions.
+Built-in comparison keeps the salon aligned while you inspect the table replacement.
+
+18
+00:01:01,000 --> 00:01:05,500
+Take the bookmarked view into Blender.
+Compare the finished salon in Town and Cycles. Both render the same saved camera.
+
+19
+00:01:05,500 --> 00:01:08,900
+Shift a shared wall three centimetres north.
+The salon and living-room areas update together as the partition moves.
+
+20
+00:01:08,900 --> 00:01:12,000
+Open a route from the kitchen to the study.
+Select their shared boundary and check a one-metre opening.
+
+21
+00:01:12,000 --> 00:01:17,500
+See through the wall from the kitchen.
+The framed picture stays in place. The new opening reveals the furnished study beyond.
+
+22
+00:01:17,500 --> 00:01:21,300
+Walk through the new opening.
+The saved change updates the walking route as well as the drawing.
+
+23
+00:01:21,300 --> 00:01:24,600
+Start a second home from two room references.
+These bedroom and salon images are ArchiMind renders used as sample inputs.
+
+24
+00:01:24,600 --> 00:01:27,400
+Confirm the scale and shared doorway.
+Enter 4 × 3 m for each example room and match the 1 m opening on both sides.
+
+25
+00:01:27,400 --> 00:01:31,500
+Inspect the joined rooms in 3D.
+The saved shell carries the confirmed doors and windows. The reference images stay attached.
+
+26
+00:01:31,500 --> 00:01:33,700
+Reopen the room references.
+The saved project keeps the two source images beside the confirmed room geometry.
+
+27
+00:01:33,700 --> 00:01:37,000
+Cross from bedroom to salon.
+Walk through the shared opening in the new two-room home.
+
+28
+00:01:37,000 --> 00:01:40,800
+Check the same window in Town and Blender.
+Both views use the new bedroom’s saved camera. Lighting and materials differ by renderer.
+
+29
+00:01:40,800 --> 00:01:47,900
+See the saved edits in the final render.
+The artwork and window line up. Compare the table, floors and walls in the same doorway view.
