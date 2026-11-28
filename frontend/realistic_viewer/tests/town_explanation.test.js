@@ -496,6 +496,8 @@ test("a revision-qualified noun, independent motion question and local deictic d
   const manifest = {project:"case",revision:2,home_id:home.id};
   const previous = {project:"case",revision:1,home:structuredClone(home)};
   const ask = q => explanation(home, q, manifest, previous);
+  assert.match(ask("In the bedroom, is the desk near the window? Will the bedroom chair fit under it?"), /nearest window center.*m apart/);
+  assert.match(ask("In revision 2, did the bedroom chair change? Will it fit under Belaya?"), /Displacement.*clear width/);
   const leadIn = ask("I have the bedroom chair and the study desk in mind. Would it fit under it?");
   assert.match(leadIn, /chair is in the bedroom.*desk is in the study/);
   assert.doesNotMatch(leadIn, /m apart|footprint gap|Belaya/);

@@ -226,7 +226,7 @@ function furnitureQuestion(piece, home) {
 
 function planQuestions(question, home) {
   const scoped = question.replace(/\bvs\.(?=\s*\d)/gi, "versus").replace(/\b((?:in|for|inside) (?:the |my |our )?(?:study|bedroom|salon|living room|bathroom|kitchen)),/gi, "$1");
-  const clauses = scoped.split(/[?!;]|\.(?!\d)/).flatMap(sentence => {
+  const clauses = scoped.split(/(?<=\?)|[!;]|\.(?!\d)/).flatMap(sentence => {
     // Keep a fronted list of candidate pieces with its question, then split
     // subsequent independent requests in the usual way.
     const joined = sentence.trim().replace(/^(between [^,?!;]+),\s*(?=(?:would|will|does|could|can)\b)/i, "$1 ");
@@ -341,7 +341,7 @@ export function explanation(home, question, manifest = null, previous = null) {
       return "Open the requested saved revision before measuring. A history comparison uses consecutive revisions of one project.";
     // A list of candidate items can be a lead-in to a follow-up, rather
     // than a request to calculate a measurement for the list itself.
-    if (i + 1 < plan.length && /\b(?:it|that one|this one|them)\b/i.test(plan[i + 1]) &&
+    if (!clause.endsWith("?") && i + 1 < plan.length && /\b(?:it|that one|this one|them)\b/i.test(plan[i + 1]) &&
         !/^(?:(?:and|also|please)\s+)*(?:what|where|why|which|how|whether|did|does|do|will|was|were|can|could|would|is|are|has|have|compare|check|verify|measure)\b/i.test(clause) &&
         !/\b(?:what|where|why|which|how|whether|moved?|shifted?|compare|check|verify|distance|gap|clearance|fit|measure|changed)\b/i.test(clause))
       return "";
