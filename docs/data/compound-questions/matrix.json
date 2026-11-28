@@ -1,0 +1,62 @@
+[
+  {
+    "width": 1440,
+    "question": "Will the bedroom chair fit under Belaya with minimal noise transfer to the study?",
+    "answer": "Project 1a3f1aff-0c41-4900-902f-34dc54050fda \u00b7 Revision 2 \u00b7 The writing chair is 0.48 m wide. The closest edges of its footprint and the desk are 0.36 m apart. Under-desk knee clearance has not been measured. Can you provide the clear width between supports, floor-to-underside height and chair arm height? Source: bedroom desk-chair and belaya footprints in revision 2. Acoustic performance is unverified. The floor plan records room positions. To assess sound transfer, obtain wall and door assembly ratings or an on-site sound measurement."
+  },
+  {
+    "width": 1440,
+    "question": "Verify if the bedroom chair\u2019s position changed between revisions.",
+    "answer": "Project 1a3f1aff-0c41-4900-902f-34dc54050fda \u00b7 Revision 2 \u00b7 Bedroom desk-chair footprint origin, revision 1: (0.560, 4.131) m; revision 2: (0.560, 3.831) m. Displacement: 0.300 m. Closest footprint gap to belaya: 0.060 m before and 0.360 m after. Source: saved bedroom furniture coordinates."
+  },
+  {
+    "width": 1440,
+    "question": "Does the bedroom chair fit under Belaya after I changed its position?",
+    "answer": "Project 1a3f1aff-0c41-4900-902f-34dc54050fda \u00b7 Revision 2 \u00b7 The writing chair is 0.48 m wide. The closest edges of its footprint and the desk are 0.36 m apart. Under-desk knee clearance has not been measured. Can you provide the clear width between supports, floor-to-underside height and chair arm height? Source: bedroom desk-chair and belaya footprints in revision 2."
+  },
+  {
+    "width": 1440,
+    "question": "Will the bedroom chair fit under the study desk?",
+    "answer": "Project 1a3f1aff-0c41-4900-902f-34dc54050fda \u00b7 Revision 2 \u00b7 The chair is in the bedroom (desk-chair) and the requested desk is in the study (writing-suite). To check fit at that desk, identify both items and measure the chair width and arm height, clear width between supports, and floor-to-underside height."
+  },
+  {
+    "width": 1440,
+    "question": "How far is the living room desk from its window?",
+    "answer": "Project 1a3f1aff-0c41-4900-902f-34dc54050fda \u00b7 Revision 2 \u00b7 No desk is recorded for a window measurement in the living."
+  },
+  {
+    "width": 1440,
+    "question": "Between Belaya and the study desk, would the bedroom chair fit under it?",
+    "answer": "Project 1a3f1aff-0c41-4900-902f-34dc54050fda \u00b7 Revision 2 \u00b7 Which chair and desk should I check? Name both pieces and their rooms."
+  },
+  {
+    "width": 390,
+    "question": "Will the bedroom chair fit under Belaya with minimal noise transfer to the study?",
+    "answer": "Project 1a3f1aff-0c41-4900-902f-34dc54050fda \u00b7 Revision 2 \u00b7 The writing chair is 0.48 m wide. The closest edges of its footprint and the desk are 0.36 m apart. Under-desk knee clearance has not been measured. Can you provide the clear width between supports, floor-to-underside height and chair arm height? Source: bedroom desk-chair and belaya footprints in revision 2. Acoustic performance is unverified. The floor plan records room positions. To assess sound transfer, obtain wall and door assembly ratings or an on-site sound measurement."
+  },
+  {
+    "width": 390,
+    "question": "Verify if the bedroom chair\u2019s position changed between revisions.",
+    "answer": "Project 1a3f1aff-0c41-4900-902f-34dc54050fda \u00b7 Revision 2 \u00b7 Bedroom desk-chair footprint origin, revision 1: (0.560, 4.131) m; revision 2: (0.560, 3.831) m. Displacement: 0.300 m. Closest footprint gap to belaya: 0.060 m before and 0.360 m after. Source: saved bedroom furniture coordinates."
+  },
+  {
+    "width": 390,
+    "question": "Does the bedroom chair fit under Belaya after I changed its position?",
+    "answer": "Project 1a3f1aff-0c41-4900-902f-34dc54050fda \u00b7 Revision 2 \u00b7 The writing chair is 0.48 m wide. The closest edges of its footprint and the desk are 0.36 m apart. Under-desk knee clearance has not been measured. Can you provide the clear width between supports, floor-to-underside height and chair arm height? Source: bedroom desk-chair and belaya footprints in revision 2."
+  },
+  {
+    "width": 390,
+    "question": "Will the bedroom chair fit under the study desk?",
+    "answer": "Project 1a3f1aff-0c41-4900-902f-34dc54050fda \u00b7 Revision 2 \u00b7 The chair is in the bedroom (desk-chair) and the requested desk is in the study (writing-suite). To check fit at that desk, identify both items and measure the chair width and arm height, clear width between supports, and floor-to-underside height."
+  },
+  {
+    "width": 390,
+    "question": "How far is the living room desk from its window?",
+    "answer": "Project 1a3f1aff-0c41-4900-902f-34dc54050fda \u00b7 Revision 2 \u00b7 No desk is recorded for a window measurement in the living."
+  },
+  {
+    "width": 390,
+    "question": "Between Belaya and the study desk, would the bedroom chair fit under it?",
+    "answer": "Project 1a3f1aff-0c41-4900-902f-34dc54050fda \u00b7 Revision 2 \u00b7 Which chair and desk should I check? Name both pieces and their rooms."
+  }
+]
