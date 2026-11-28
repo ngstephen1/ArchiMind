@@ -292,6 +292,18 @@ export function explanation(home, question, manifest = null, previous = null) {
     || (/\bquiet\b/i.test(question) && /\b(?:calls?|meetings?)\b/i.test(question));
   const supplier = supplierEvidence.test(question);
   if (!home?.rooms?.length) return "Open a saved design before asking for room measurements.";
+  // The presentation loads the displayed snapshot and, for supported historical
+  // comparisons, its predecessor. Never substitute these for a named revision.
+  const namedRevisions = [...question.matchAll(/\b(?:revisions?\s+|r)(\d+)\b(?:\s*(?:and|to|vs\.?|versus|[–-])\s*(?:revision\s+|r)?(\d+)\b)?/gi)]
+    .flatMap(match => match.slice(1).filter(Boolean).map(Number));
+  if (namedRevisions.length) {
+    const available = [manifest?.revision];
+    if ((asksChairChange(question) || asksZoningTradeoff(question)) &&
+        manifest?.project && previous?.project === manifest.project &&
+        previous.revision === manifest.revision - 1) available.push(previous.revision);
+    if (namedRevisions.some(revision => !available.includes(revision)))
+      return "Open the requested saved revision before measuring. A history comparison uses consecutive revisions of one project.";
+  }
   const plan = planQuestions(question, home);
   for (let i = 0; i < plan.length; i++) {
     const clause = plan[i];

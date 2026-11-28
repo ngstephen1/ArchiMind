@@ -434,3 +434,17 @@ test("verify if resolves history and a replaced model cannot inherit an old disp
   assert.match(answer, /desk-chair was replaced: revision 1.*revision 2 contains Sage chair.*belaya/);
   assert.doesNotMatch(answer, /Displacement:/);
 });
+
+test("explicit revision numbers cannot silently select the displayed furniture instead", () => {
+  const {home, manifest} = selected();
+  const previous = {project:manifest.project,revision:manifest.revision,home:structuredClone(home)};
+  manifest.revision++;
+  for (const question of ["Does the bedroom chair fit in revision 1?",
+    "Compare the bedroom chair position in revisions 1 and 3.",
+    "Compare the bedroom chair in R1 versus R8."]) {
+    const answer = explanation(home, question, manifest, previous);
+    assert.match(answer, /Open the requested saved revision/);
+    assert.doesNotMatch(answer, /Displacement| m apart/);
+  }
+  assert.match(explanation(home, "Compare the bedroom chair in revisions 1 and 2.", manifest, previous), /Displacement/);
+});
