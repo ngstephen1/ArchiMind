@@ -6,6 +6,8 @@ A saved Town home now supports edits to loose furniture, shared gallery partitio
 
 The furniture walkthrough verified its modeled 90 cm route and reopened all five edited revisions in Walk. The salon comparison used the same 1176 × 720 camera in Town and Cycles. [Editor walkthrough and screenshots](../data/milestone7/README.md) · [Rendering receipt](../data/milestone7/cameras/salon-town-cycles.json) · [Photo-home rehearsal](../data/milestone7/photo-home/README.md)
 
+The [108-second Town film](../media/town-editor/README.md) demonstrates the five saved-editor features on merged commit `553795b`. It includes matched Blender views of the original and edited salon.
+
 ## November 28 demo and field work
 
 The November 28 single-home rehearsal used a fresh six-room project. Town returned two validated designs in 16.5 seconds. In the selected Layout B, the modeled kitchen-to-salon route measured 7.99 m, down from 12.87 m in A. The bedroom-to-bathroom route increased from 3.72 m to 14.12 m. The saved chair edit moved its footprint 300 mm and increased the measured gap to the Belaya desk from 60 mm to 360 mm. [68-second film](https://github.com/ngstephen1/ArchiMind/releases/download/town-photo-studio-demo-2026-11-28/ArchiMind-One-Home-Live-Design.mp4) · [Live run and both snapshots](https://github.com/ngstephen1/ArchiMind/issues/70#issuecomment-7235520471)

@@ -44,15 +44,10 @@ def test_streamlit_app_runs() -> None:
     assert not app.exception
     assert app.title[0].value == "ArchiMind AI"
     assert app.subheader[0].value == "AI Interior Design & 3D Spatial Planning"
-    assert {metric.label: metric.value for metric in app.metric} == {
-        "Current development phase": "Task 09A",
-        "Application status": "Running",
-    }
-    assert app.subheader[1].value == "Planned capabilities"
-    for capability in (
-        "Full 3D furniture asset catalog",
-        "Versioned projects and export",
-    ):
-        assert capability in app.markdown[1].value
-    assert "The capabilities above remain future work." in app.caption[0].value
-    assert "Opt-in Chat bedroom" in app.caption[0].value
+    assert app.subheader[1].value == "Choose a workspace"
+    guide = next(
+        item.value for item in app.markdown if "**Bedroom planner**" in item.value
+    )
+    for workspace in ("Chat bedroom", "3D Studio", "Town"):
+        assert workspace in guide
+    assert "docs/media/woodland-room-edits" in guide
