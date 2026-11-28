@@ -2,8 +2,8 @@
 
 The 08F1 receipt pins 142 files. Each later receipt may authorize a change to a
 pinned file by binding its previous hash (``before_sha256``) and its new bytes
-(``after_sha256``). Receipts apply in the order they were written; the style
-pack receipt (11A) applies last.
+(``after_sha256``). Receipts apply in the order they were written; the Town workspace
+guide follows the style pack receipt (11A).
 """
 
 from __future__ import annotations
@@ -54,7 +54,9 @@ def _migration_steps(root: Path, include_style_packs: bool) -> list[dict]:
     return steps
 
 
-def expected_pins(root: Path, *, include_style_packs: bool = True) -> dict[str, str]:
+def expected_pins(
+    root: Path, *, include_style_packs: bool = True, through_style_packs: bool = False
+) -> dict[str, str]:
     """Map every pinned path to its expected SHA-256 after all migrations.
 
     Raises ``AssertionError`` when a migration's ``before_sha256`` does not
@@ -63,6 +65,12 @@ def expected_pins(root: Path, *, include_style_packs: bool = True) -> dict[str, 
     receipt = _load(root, "docs/data/FURNITURE_EXPANSION_08F1.json")
     pins = dict(receipt["preservation"]["baseline_files"])
     steps = _migration_steps(root, include_style_packs)
+    if include_style_packs and not through_style_packs:
+        changes = _load(root, "docs/data/TOWN_WORKSPACE_GUIDE.json")[
+            "authorized_migrations"
+        ]
+        assert set(changes) == {"app.py"}
+        steps.append(changes)
     # 08F2 (the first step) may only touch pinned files. Later receipts also
     # record unpinned paths (e.g. MANIFEST.in); those are not part of the chain.
     assert set(steps[0]) <= pins.keys(), sorted(set(steps[0]) - pins.keys())
