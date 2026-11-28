@@ -468,3 +468,25 @@ test("compound answers preserve independent window, fit and revision scopes", ()
   assert.match(follow, /Belaya.*window.*study.*window.*Which chair and desk/);
   assert.doesNotMatch(follow, /m apart/);
 });
+
+test("reference ranges, units and pronouns stay with their requested snapshots and objects", () => {
+  const home = JSON.parse(readFileSync(new URL("../town/showcase.json", import.meta.url)));
+  const manifest = {project:"case",revision:2,home_id:home.id};
+  const previous = {project:"case",revision:1,home:structuredClone(home)};
+  const ask = q => explanation(home, q, manifest, previous);
+  for (const question of ["Compare the bedroom chair in revision 2 vs. 3.",
+    "Was the bedroom chair moved in revision 1?",
+    "How far was Belaya from the window in revision 1? Will the bedroom chair fit underneath it in that revision?"]) {
+    const answer = ask(question);
+    assert.match(answer, /Open the requested saved revision/);
+    assert.doesNotMatch(answer, /Displacement|m apart|nearest window center/);
+  }
+  assert.doesNotMatch(ask("In revision 2, 90 cm of clearance is needed. Does the bedroom chair fit under Belaya?"), /Open the requested/);
+  for (const preposition of ["with", "at", "beneath"]) {
+    assert.match(ask("How far is the study desk from the window? Would the bedroom chair fit " + preposition + " it?"), /chair is in the bedroom.*desk is in the study/);
+  }
+  const both = ask("The bedroom chair and the study desk. Would it fit under it?");
+  assert.match(both, /chair is in the bedroom.*desk is in the study/);
+  const between = ask("Between the bedroom desk and window how much clearance is there, and will my bedroom chair fit under Belaya?");
+  assert.match(between, /nearest window center.*m apart/);
+});

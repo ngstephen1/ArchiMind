@@ -2103,3 +2103,12 @@ def test_declining_site_check_keeps_independently_requested_passage():
         None,
     )
     assert not questions and brief.passage_m == 0.9
+
+
+def test_required_verification_before_finalizing_is_still_a_site_question():
+    _, questions = requirement_controls(
+        Brief(compare_tradeoffs=True),
+        "Do not finalize without checking whether a 75 cm clear passage is too narrow.",
+        None,
+    )
+    assert any("measured on site" in q for q in questions)
