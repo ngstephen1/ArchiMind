@@ -27,14 +27,14 @@ def main() -> None:
 
     st.subheader("Choose a workspace")
     st.markdown(
-        "- **Bedroom planner** · Use the sample room below or choose **Chat bedroom** "
+        "- **Bedroom planner** · Generate layouts for the sample room offline. With the chat launcher running, choose **Chat bedroom** "
         "in the layout generator to describe a rectangular bedroom. Review the "
         "specification before generating alternatives.\n"
         "- **3D Studio** · Load an example furnishing plan and build it offline, "
         "or propose a custom plan with live creation enabled.\n"
         "- **Town** · Open a saved whole home to edit furniture, change finishes, "
         "renovate a partition, or compare two revisions from the same camera. "
-        "[Launch the furnished Town example]"
+        "[Local Town setup instructions]"
         "(https://github.com/ngstephen1/ArchiMind/tree/main/docs/media/woodland-room-edits)"
     )
 

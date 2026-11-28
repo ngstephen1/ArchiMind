@@ -1,8 +1,8 @@
 # Town design walkthrough
 
-[![The salon before and after the saved edits](poster.jpg)](https://raw.githubusercontent.com/ngstephen1/ArchiMind/main/docs/media/town-editor/walkthrough.mp4)
+[![The salon before and after the saved edits](poster.jpg)](https://raw.githubusercontent.com/ngstephen1/ArchiMind/db3de87857b4876e54ac0e871eb931840ef926f4/docs/media/town-editor/walkthrough.mp4)
 
-[Download the film](https://raw.githubusercontent.com/ngstephen1/ArchiMind/main/docs/media/town-editor/walkthrough.mp4) · [English captions](captions.srt) · [Launch the furnished example](../woodland-room-edits/README.md)
+[Download the film](https://raw.githubusercontent.com/ngstephen1/ArchiMind/db3de87857b4876e54ac0e871eb931840ef926f4/docs/media/town-editor/walkthrough.mp4) · [English captions](captions.srt) · [Local setup for the furnished example](../woodland-room-edits/README.md)
 
 | Start | In the app |
 |---|---|
