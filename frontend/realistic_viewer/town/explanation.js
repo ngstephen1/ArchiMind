@@ -342,7 +342,8 @@ export function explanation(home, question, manifest = null, previous = null) {
     // A list of candidate items can be a lead-in to a follow-up, rather
     // than a request to calculate a measurement for the list itself.
     if (i + 1 < plan.length && /\b(?:it|that one|this one|them)\b/i.test(plan[i + 1]) &&
-        !/\b(?:what|where|why|which|how|whether|did|does|do|will|was|were|can|could|would|is|are|has|have|moved?|shifted?|compare|check|verify|distance|gap|clearance|fit|measure|changed)\b/i.test(clause))
+        !/^(?:(?:and|also|please)\s+)*(?:what|where|why|which|how|whether|did|does|do|will|was|were|can|could|would|is|are|has|have|compare|check|verify|measure)\b/i.test(clause) &&
+        !/\b(?:what|where|why|which|how|whether|moved?|shifted?|compare|check|verify|distance|gap|clearance|fit|measure|changed)\b/i.test(clause))
       return "";
     const resolved = bindPronouns(clause, plan.slice(0, i + 1).join(" "), home);
     if (resolved === null) return "Which chair and desk should I check? Name both pieces and their rooms.";
