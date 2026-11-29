@@ -34,13 +34,13 @@ The launcher serves the town/API on port 8790 and the [standalone editor](http:/
 
 | Component | Entry point | Configuration |
 |---|---|---|
-| Vercel static town | Root `vercel.json` builds `dist/town` | Public build variables `TOWN_API_URL` (ends in `/api`), `TOWN_EDITOR_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`. Use the publishable/anon key only. |
+| Vercel static town | Root `vercel.json` builds `dist/town` | Public build variables `TOWN_API_URL` (ends in `/api`), `SUPABASE_URL`, and `SUPABASE_ANON_KEY`. Use the publishable or anon key. Set `TOWN_EDITOR_URL` to show links to the separate Streamlit editor. |
 | Render API | `archimind.town.api:app` | `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `TOWN_ORIGIN` equal to the exact town origin. Liveness path `/health`. |
 | Render worker | `python -m archimind.town.worker` | Same private Postgres database as the API. Optional provider credentials belong on the worker. |
-| Streamlit editor | `streamlit run pages/Town_Editor.py` | `TOWN_API_URL`, `TOWN_SITE_URL`, and Supabase public sign-in configuration. Health path `/_stcore/health`. |
+| Optional Streamlit editor | `streamlit run pages/Town_Editor.py` | `TOWN_API_URL`, `TOWN_SITE_URL`, and Supabase public sign-in configuration. Health path `/_stcore/health`. |
 | Supabase | Auth and Postgres | Enable password sign-in and set the confirmation redirect for the frontend. Use a server role allowed to create and own the dedicated archimind_town schema. |
 
-Render prompts for credentials on each service when the Blueprint is first created. [Render Blueprint reference](https://render.com/docs/blueprint-spec#prompting-for-secret-values)
+Render prompts for credentials on each service when the Blueprint is first created. The Town web interface supports sign-in, design chat, and saved-revision edits with the API, worker and Supabase configured. The Streamlit editor adds a separate interface. The Blueprint disables local Blender and photo-studio actions on hosted Town. [Render Blueprint reference](https://render.com/docs/blueprint-spec#prompting-for-secret-values)
 
 The town ships the pinned desk and attribution with its static bundle. Keep the Vercel origin on HTTPS for browser SHA-256. Private editor links carry the project UUID and revision only. Each client signs in independently. The API verifies the bearer token with Supabase and checks project ownership. The application tables have row-level security and revoke direct access for anonymous and authenticated Supabase roles. To open a historical revision in the editor, use its revision-specific URL and select **Open latest** before editing. A stale apply receives HTTP 409.
 

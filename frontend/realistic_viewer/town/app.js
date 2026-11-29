@@ -32,7 +32,7 @@ import showcase from "./showcase.json";
 const el = (id) => document.getElementById(id);
 const cfg = await fetch("./config.json").then((r) => r.json());
 const local = cfg.mode === "local";
-const tourOnly = !local && !(cfg.api && cfg.editor && cfg.supabase && cfg.anon);
+const tourOnly = !local && !(cfg.api && cfg.supabase && cfg.anon);
 let project = new URL(location.href).searchParams.get("project"),
   revision = 0,
   applied = showcase,
@@ -93,6 +93,7 @@ function links() {
   const editor = el("editor");
   if (!cfg.editor) {
     editor.hidden = true;
+    el("photoIntake").hidden = true;
     return;
   }
   const target = new URL(cfg.editor);
