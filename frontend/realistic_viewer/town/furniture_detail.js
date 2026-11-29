@@ -51,3 +51,43 @@ export function detailedFurniture(f, suiteYaw, diningVariant) {
   }
   return parts;
 }
+
+// Small styling pieces sit within the verified desktop and share its position.
+export function desktopAccents(part) {
+  const desk = part.design.furniture.find((piece) => piece.id === "belaya");
+  if (!desk || desk.width_m < 0.8 || desk.depth_m < 0.38) return [];
+  const { x_m: x, y_m: y, height_m: height, width_m: width, depth_m: depth } = desk;
+  const parts = [];
+  const add = (name, finish, local, wdh, shape = "cylinder", radius = 0) =>
+    parts.push({
+      name,
+      finish,
+      xyz: [x + local[0], y + local[1], height + local[2]],
+      wdh,
+      shape,
+      radius,
+    });
+  const lamp = [0.20, depth * 0.62];
+  add("Task lamp weighted base", "brass", [...lamp, 0.014], [0.155, 0.155, 0.028]);
+  add("Task lamp riser", "brass", [...lamp, 0.18], [0.014, 0.014, 0.34]);
+  add("Task lamp pivot arm", "brass", [lamp[0] + 0.08, lamp[1], 0.35],
+    [0.17, 0.014, 0.014], "box", 0.005);
+  add("Task lamp shade", "brass", [lamp[0] + 0.16, lamp[1], 0.309],
+    [0.074, 0.074, 0.103]);
+  add("Inset opal lens", "paper", [lamp[0] + 0.16, lamp[1], 0.257],
+    [0.06, 0.06, 0.005]);
+
+  const potX = width - 0.21, potY = depth * 0.65;
+  add("Glazed stoneware planter", "marble", [potX, potY, 0.057],
+    [0.125, 0.125, 0.114], "sphere");
+  add("Planter opening", "ink", [potX, potY, 0.104], [0.07, 0.07, 0.005]);
+  for (const [dx, dy, leaf] of [[0.03, 0.025, 0.16], [-0.04, 0.028, 0.175],
+    [-0.038, -0.04, 0.13], [0.047, -0.008, 0.143], [0.0, 0.0, 0.201]]) {
+    const length = leaf - 0.10;
+    add("Plant stem", "moss", [potX + dx / 2, potY + dy / 2, 0.10 + length / 2],
+      [0.005, 0.005, length]);
+    add("Plant leaf", "moss", [potX + dx, potY + dy, leaf],
+      [0.05, 0.025, 0.015], "sphere");
+  }
+  return parts;
+}

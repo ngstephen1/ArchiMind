@@ -558,7 +558,7 @@ def interpret(req, previous):
             checked = (
                 brief.model_copy(update={"dining_seats": 0})
                 if getattr(req, "furnish_catalog", False)
-                and dining_gap(brief, previous)
+                and dining_gap(brief, previous, req.message)
                 else brief
             )
             check_brief(checked, previous)
@@ -580,7 +580,13 @@ def _interpret(req, previous):
     use_catalog = getattr(req, "furnish_catalog", False)
     if review or previous:
         brief, questions = requirement_controls(
-            brief, req.message, previous, preview_catalog_gaps=use_catalog
+            brief,
+            req.message,
+            previous,
+            preview_catalog_gaps=use_catalog
+            and not (
+                brief.locks or brief.shift_bedroom_chair or brief.closer_study_desk
+            ),
         )
         if questions:
             raise BriefClarification(
@@ -694,7 +700,7 @@ def _interpret(req, previous):
         if review:
             question = ""
             if not (
-                use_catalog and dining_gap(brief, previous)
+                use_catalog and dining_gap(brief, previous, req.message)
             ) and brief.dining_seats > dining_capacity(
                 salon=brief.formal_salon,
                 services=brief.service_layout

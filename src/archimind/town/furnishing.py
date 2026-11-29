@@ -81,11 +81,41 @@ def furniture_catalog(category, style):
     )
 
 
+def manual_release(part, furniture_id):
+    if furniture_id == "desk-chair":
+        return part.get("designer_chair")
+    return part.get("designer_collection", {}).get(furniture_id)
+
+
+def reconcile_manual_release(home, part, furniture_id, record):
+    """Keep receipts aligned with the explicit bedroom model selection."""
+    saved = part.get("catalog_furniture", {}).get(furniture_id)
+    if saved is None:
+        return
+    binding = record["binding"]
+    updated = {
+        **saved,
+        "asset_id": f"designer:{binding['concept_id']}@{binding['version']}",
+        "sha256": binding["sha256"],
+        "name": record["name"],
+        "dimensions_m": record["dimensions_wdh_m"],
+        "alternatives": [],
+    }
+    part["catalog_furniture"][furniture_id] = updated
+    rows = home.get("evidence", {}).get("furniture_catalog", {}).get("placed", [])
+    for index, row in enumerate(rows):
+        if (row["room"], row["furniture_id"]) == (updated["room"], furniture_id):
+            rows[index] = updated.copy()
+
+
 def catalog_bindings(part):
     """Restore the chosen catalog models after applying a style change."""
     bound = part.get("catalog_furniture", {})
     for binding in part["style"]["bindings"]:
-        if chosen := bound.get(binding["furniture_id"]):
+        furniture_id = binding["furniture_id"]
+        if not manual_release(part, furniture_id) and (
+            chosen := bound.get(furniture_id)
+        ):
             binding["asset_id"] = chosen["asset_id"]
             binding["reason"] = "designer"
 
@@ -151,7 +181,7 @@ def placement_candidates(room, dimensions):
 
 
 def fit_catalog_item(home, part, target, brief):
-    from .design import validate_home
+    from .design import apply_style, validate_home
 
     rid = target.room
     design = part["design"]
@@ -174,10 +204,13 @@ def fit_catalog_item(home, part, target, brief):
                 y_m=y,
             ).model_dump(mode="json")
             entries.append(item)
+            original_style = part["style"]
             try:
+                apply_style(home, brief.style, only_room=rid)
                 validate_home(home, passage_m=brief.passage_m)
             except ValueError:
                 entries.pop()
+                part["style"] = original_style
                 continue
             evidence = {
                 "room": rid,
@@ -191,6 +224,7 @@ def fit_catalog_item(home, part, target, brief):
             }
             evidence["alternatives"] = catalog_options(evidence, brief.style)
             part.setdefault("catalog_furniture", {})[slot] = evidence
+            catalog_bindings(part)
             return evidence
     return None
 
@@ -206,6 +240,21 @@ def match_existing(part, target, brief):
         for model in furniture_catalog(target.category, brief.style)
     }
     for item in part["design"]["furniture"]:
+        if item["category"] != target.category:
+            continue
+        if manual := manual_release(part, item["id"]):
+            release = manual["binding"]
+            return {
+                "room": target.room,
+                "category": target.category,
+                "furniture_id": item["id"],
+                "name": manual["name"],
+                "asset_id": f"designer:{release['concept_id']}@{release['version']}",
+                "sha256": release["sha256"],
+                "dimensions_m": manual["dimensions_wdh_m"],
+                "passage_m": brief.passage_m,
+                "alternatives": [],
+            }
         model = models.get(bindings.get(item["id"]))
         if model is None or model.dimensions != tuple(
             item[k] for k in ("width_m", "depth_m", "height_m")
@@ -222,13 +271,13 @@ def match_existing(part, target, brief):
             "passage_m": brief.passage_m,
         }
         evidence["alternatives"] = catalog_options(evidence, brief.style)
-        part.setdefault("catalog_furniture", {})[item["id"]] = evidence
         return evidence
     return None
 
 
-def dining_gap(brief, previous):
+def dining_gap(brief, previous, message=""):
     """Report a known capacity shortfall while preserving the selected requirement."""
+    from .brief_review import named_single_table_requirements
     from .design import dining_capacity
 
     if brief.locks or brief.shift_bedroom_chair or brief.closer_study_desk:
@@ -237,11 +286,17 @@ def dining_gap(brief, previous):
     salon = brief.formal_salon or any(
         p["design"]["room"]["id"] == "salon" for p in previous.get("rooms", [])
     )
-    capacity = dining_capacity(
-        salon=salon,
-        services=brief.service_layout or bool(previous.get("service_layout")),
-        split=brief.split_dining,
-    )
+    services = brief.service_layout or bool(previous.get("service_layout"))
+    if not brief.split_dining:
+        for seats, room in named_single_table_requirements(message):
+            capacity = 4 if salon or (room == "kitchen-dining" and services) else 0
+            if seats > capacity:
+                return {
+                    "room": room,
+                    "category": f"dining for {seats} at one table",
+                    "reason": f"verified capacity is {capacity} at this table",
+                }
+    capacity = dining_capacity(salon=salon, services=services, split=brief.split_dining)
     if brief.dining_seats <= capacity:
         return None
     arrangement = "across the dining rooms" if brief.split_dining else "at one table"
@@ -258,6 +313,8 @@ def furnish_draft(home, brief, required, *, optional=True, missing_dining=None):
 
     parts = {part["design"]["room"]["id"]: part for part in home["rooms"]}
     home["furniture_profile"] = PROFILE
+    if home.get("style_pack", {}).get("id") != brief.style:
+        apply_style(home, brief.style)
     additions = (
         [
             FurnitureTarget(room="living", category="chair"),
@@ -301,6 +358,13 @@ def furnish_draft(home, brief, required, *, optional=True, missing_dining=None):
             ):
                 placed_item = fit_catalog_item(home, part, target, brief)
         if placed_item:
+            if target.room in brief.locks:
+                placed_item = {**placed_item, "alternatives": []}
+            elif not manual_release(part, placed_item["furniture_id"]):
+                part.setdefault("catalog_furniture", {})[
+                    placed_item["furniture_id"]
+                ] = placed_item
+                catalog_bindings(part)
             placed.append(placed_item)
         elif target in required:
             reason = (
@@ -315,11 +379,11 @@ def furnish_draft(home, brief, required, *, optional=True, missing_dining=None):
             )
     if missing_dining:
         missing.append(missing_dining)
-    apply_style(home, brief.style)
     refresh_geometry_evidence(home)
     home["evidence"]["furniture_catalog"] = {
         "placed": placed,
         "missing_required": missing,
+        **({"locked_rooms": list(brief.locks)} if brief.locks else {}),
     }
     home.pop("id", None)
     home["id"] = digest(home)
@@ -350,11 +414,17 @@ def swap_draft_furniture(home, room, furniture_id, asset_id):
     )
     if match is None:
         raise ValueError("Select a catalog piece in this proposal.")
+    if room in plan.get("locked_rooms", []):
+        raise ValueError("This room is locked in the proposal.")
+    part = next(r for r in home["rooms"] if r["design"]["room"]["id"] == room)
+    if manual_release(part, furniture_id):
+        raise ValueError(
+            "Change this bedroom model through Bedroom designer furniture."
+        )
     options = catalog_options(match, home["style_pack"]["id"])
     candidate = next((row for row in options if row["asset_id"] == asset_id), None)
     if candidate is None:
         raise ValueError("Choose a verified replacement with the same dimensions.")
-    part = next(r for r in home["rooms"] if r["design"]["room"]["id"] == room)
     piece = next(f for f in part["design"]["furniture"] if f["id"] == furniture_id)
     match.update(candidate)
     piece["name"] = candidate["name"]

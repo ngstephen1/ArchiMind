@@ -1,4 +1,4 @@
-import { FURNITURE_PROFILE, bedroomNativeSlots } from "./furniture_detail.js";
+import { FURNITURE_PROFILE, bedroomNativeSlots, desktopAccents } from "./furniture_detail.js";
 import {finishColors} from "./finish_chat.js";
 import { editable, savedFurnitureParts, coffeeTables } from "./saved_pieces.js";
 import { GroundedSkybox } from "three/addons/objects/GroundedSkybox.js";
@@ -1088,6 +1088,7 @@ export function createTown(canvas, status, action) {
         return obj;
       }
       salonDetails(part).forEach(piece => studioPiece(piece));
+      if (detailed) desktopAccents(part).forEach(piece => studioPiece(piece, true));
       const tagged = new Map();
       roomFurniture.set(part.design.room.id, tagged);
       for (const f of part.design.furniture) {

@@ -200,7 +200,9 @@ def coordinate(req, previous, interpret, emit):
         required_furniture = [*getattr(req, "required_furniture", ())]
         if use_catalog:
             required_furniture.extend(furnishing.prompt_furniture_targets(req.message))
-        missing_dining = furnishing.dining_gap(brief, previous) if use_catalog else None
+        missing_dining = (
+            furnishing.dining_gap(brief, previous, req.message) if use_catalog else None
+        )
         if style_only:
             home = copy.deepcopy(previous)
             apply_style(home, brief.style)

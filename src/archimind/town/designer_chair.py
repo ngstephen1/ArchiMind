@@ -13,6 +13,7 @@ from archimind.models import Furniture, RoomDesign
 
 from . import service as db
 from .design import apply_style, digest, refresh_geometry_evidence
+from .furnishing import reconcile_manual_release
 
 
 def chair_options(*, collection=False):
@@ -92,6 +93,7 @@ def chair_change(q, owner, project, data, *, apply, collection=False):
         bedroom.setdefault("designer_collection", {})[slot] = record
     else:
         bedroom["designer_chair"] = record
+    reconcile_manual_release(home, bedroom, slot, record)
     if home.get("style_pack"):
         # Re-dress so no pack model is bound to the chosen chair's reservation.
         apply_style(home, home["style_pack"]["id"])

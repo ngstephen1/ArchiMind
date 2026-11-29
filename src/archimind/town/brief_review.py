@@ -590,6 +590,15 @@ def _named_single_tables(clauses):
                 yield _allocation_count(table["count"]), table["room"]
 
 
+def named_single_table_requirements(message):
+    return tuple(
+        dict.fromkeys(
+            (count, "kitchen-dining" if "kitchen" in room else "salon")
+            for count, room in _named_single_tables(_affirmative_clauses(message))
+        )
+    )
+
+
 WORK_TABLE = (
     r"\b(?:work(?:s|ing)?|study(?:ing)?|craft(?:s|ing)?|sew(?:s|ing)?|homework)\b"
     r"|\bin (?:the |our |my )?(?:study|office|workroom|bedroom)\b"
@@ -875,7 +884,7 @@ def requirement_controls(
         + r"\s+in (?:the )?kitchen(?:[- ]dining)?\b",
         dining,
     )
-    if kitchen_table and reviewed_program:
+    if kitchen_table and reviewed_program and not preview_catalog_gaps:
         amount = next(
             (
                 total
@@ -1076,7 +1085,7 @@ def requirement_controls(
             "Keep everyone at one table as an open requirement, or revise the brief or controls."
         )
 
-    if brief.compare_tradeoffs and single_table:
+    if brief.compare_tradeoffs and single_table and not preview_catalog_gaps:
         for amount, room in dict.fromkeys(_named_single_tables(clauses)):
             if "kitchen" in room and kitchen_table:
                 continue
@@ -1087,7 +1096,7 @@ def requirement_controls(
                     f"The five-room program has no modeled table in the {room_label}. "
                     f"Confirm how to accommodate the requested {amount} places there."
                 )
-            elif amount > 4 and not preview_catalog_gaps:
+            elif amount > 4:
                 questions.append(
                     f"The {room_label} has four modeled places at one table. "
                     f"Confirm how to accommodate the requested {amount} places there."

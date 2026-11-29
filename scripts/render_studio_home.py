@@ -455,6 +455,8 @@ def render(args):
             translate_new(before, part["origin"])
         elif detailed:
             before = set(bpy.data.objects)
+            for piece in part["details"]:
+                studio_piece(piece, finishes)
             for item in part["furniture"]:
                 if item["id"] not in slots.get("bedroom", set()):
                     for piece in item["parts"]:

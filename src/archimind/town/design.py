@@ -121,13 +121,15 @@ class Brief(BaseModel):
         return data
 
 
-def apply_style(home, style):
+def apply_style(home, style, *, only_room=None):
     """Record the home's pack, the palette older readers understand, and dress
     every room (locked ones included) from that pack."""
     pack = load_pack(style)
     home["style_pack"] = {"id": style, "version": pack.version}
     home["palette"] = STYLE_TO_LEGACY_PALETTE[style]
     for part in home["rooms"]:
+        if only_room is not None and part["design"]["room"]["id"] != only_room:
+            continue
         design = RoomDesign.model_validate(part["design"])
         # Seeded by the room itself so a re-dress of unchanged geometry is stable.
         seed = int(hashlib.sha256(design.room.id.encode()).hexdigest()[:8], 16)

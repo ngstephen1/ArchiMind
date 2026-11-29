@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from archimind.town.design import Brief, digest, generate, validate_home
 from archimind.town.furnishing import (
     FurnitureTarget,
@@ -77,3 +79,113 @@ def test_furnished_showcase_retains_the_checked_six_room_source():
         {key: value for key, value in home.items() if key != "id"}
     )
     validate_home(home)
+
+
+def test_locked_room_keeps_verified_furniture_read_only():
+    brief = Brief(width=15, depth=16, formal_salon=True)
+    target = FurnitureTarget(room="study", category="chair")
+    home = furnish_draft(generate(brief)[0], brief, [target], optional=False)
+    original = home["evidence"]["furniture_catalog"]["placed"][0]
+    alternate = next(
+        row["asset_id"]
+        for row in original["alternatives"]
+        if row["asset_id"] != original["asset_id"]
+    )
+    locked = brief.model_copy(update={"locks": ["study"]})
+    furnish_draft(home, locked, [target], optional=False)
+    [listed] = home["evidence"]["furniture_catalog"]["placed"]
+    assert listed["asset_id"] == original["asset_id"]
+    assert listed["alternatives"] == []
+    with pytest.raises(ValueError, match="room is locked"):
+        swap_draft_furniture(home, "study", listed["furniture_id"], alternate)
+
+
+@pytest.mark.parametrize(
+    ("category", "endpoint", "collection"),
+    [("chair", "designer-chair", False), ("bed", "bedroom-collection", True)],
+)
+def test_explicit_designer_selection_supersedes_catalog_match(
+    monkeypatch, tmp_path, category, endpoint, collection
+):
+    from starlette.testclient import TestClient
+
+    from archimind.town import designer_chair, service
+    from archimind.town.api import app
+
+    monkeypatch.setenv("TOWN_MODE", "local")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("TOWN_DB", str(tmp_path / "town.sqlite"))
+    service.initialize()
+    brief = Brief(width=15, depth=16, formal_salon=True)
+    home = furnish_draft(
+        generate(brief)[0],
+        brief,
+        [FurnitureTarget(room="bedroom", category=category)],
+        optional=False,
+    )
+    [match] = home["evidence"]["furniture_catalog"]["placed"]
+    slot = match["furniture_id"]
+    project = service.create("local-designer", home=home)["project"]
+    options = designer_chair.chair_options(collection=collection)
+    model = (
+        next(c for c in options if c["concept_id"] == "upholstered-linen-bed")
+        if collection
+        else options[0]
+    )
+    binding = {key: model[key] for key in ("concept_id", "version", "sha256")}
+    client = TestClient(app, base_url="http://127.0.0.1")
+    path = f"/api/projects/{project}/{endpoint}"
+    payload = {"base": 1, "binding": binding}
+    preview = client.post(path + "/preview", json=payload)
+    assert preview.is_success, preview.text
+    saved = client.post(
+        path + "/apply", json={**payload, "preview_id": preview.json()["home"]["id"]}
+    )
+    assert saved.is_success, saved.text
+    result = saved.json()["home"]
+    [evidence] = result["evidence"]["furniture_catalog"]["placed"]
+    assert evidence["sha256"] == binding["sha256"]
+    assert not evidence["alternatives"]
+    bedroom = next(p for p in result["rooms"] if p["design"]["room"]["id"] == "bedroom")
+    assert bedroom["catalog_furniture"][slot]["sha256"] == binding["sha256"]
+    [render_binding] = [
+        r for r in bedroom["style"]["bindings"] if r["furniture_id"] == slot
+    ]
+    assert render_binding["reason"] == "designer"
+    assert render_binding["asset_id"] is None
+
+
+def test_named_kitchen_dining_gap_is_visible_in_walkable_draft():
+    from types import SimpleNamespace
+
+    from archimind.town.agents import coordinate
+    from archimind.town.brief_review import requirement_controls
+
+    question = "We need six people at one table in the kitchen."
+    raw_brief = Brief(
+        width=15,
+        depth=16,
+        formal_salon=True,
+        service_layout=True,
+        compare_tradeoffs=True,
+    )
+    interpreted, questions = requirement_controls(
+        raw_brief, question, None, preview_catalog_gaps=True
+    )
+    assert not questions and interpreted.dining_seats == 6
+    request = SimpleNamespace(
+        message=question,
+        brief=raw_brief,
+        agent_team=False,
+        live=False,
+        furnish_catalog=True,
+    )
+    homes = coordinate(request, None, lambda *_: interpreted, lambda *args: None)
+    assert homes
+    for home in homes:
+        [gap] = home["evidence"]["furniture_catalog"]["missing_required"]
+        assert (
+            gap["room"] == "kitchen-dining"
+            and gap["category"] == "dining for 6 at one table"
+        )
+        validate_home(home)

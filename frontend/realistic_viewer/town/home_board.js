@@ -1,7 +1,7 @@
 import { wallQuads } from "../src/room_geometry.js";
 import { baseFinishLocations, finishSchedule } from "./finish_schedule.js";
 import { presentationFurniture, presentationFurnitureParts } from "./saved_pieces.js";
-import { FURNITURE_PROFILE, bedroomNativeSlots } from "./furniture_detail.js";
+import { FURNITURE_PROFILE, bedroomNativeSlots, desktopAccents } from "./furniture_detail.js";
 import { turnedCoverlet } from "./studio_textiles.js";
 import { bedroomManifest } from "./bedroom_manifest.js";
 import { bedroomCameras } from "./bedroom_cameras.js";
@@ -50,7 +50,7 @@ export function homeBoard(snapshot) {
         textile: hasBed
           ? turnedCoverlet(furniture.find((f) => f.id === "queen-bed"))
           : null,
-        details: salonDetails(part),
+        details: [...salonDetails(part), ...(detailed ? desktopAccents(part) : [])],
         furniture: presentationFurniture(part).map(item => {
           const usesStudio = room.id !== "bedroom" &&
             (studio || (snapshot.home.service_layout && item.id === "breakfast-suite"));

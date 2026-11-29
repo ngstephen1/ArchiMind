@@ -4,7 +4,7 @@ Open **Furnished showcase** in Town to see the six-room house using the detailed
 
 ## Design with the catalog
 
-In **Design a home**, open **Require additional furniture** and select a room and item. Explicit requests such as “I need a chair in the study” also enter the catalog check. Town prefers models from the selected style pack and checks each proposed placement against the room, furniture, windows and modeled passages. Automatic additions can include a living-room chair, bedroom storage or floor lamps where appropriate and space allows.
+In **Design a home**, open **Require furniture** and select a room and item. Explicit requests such as “I need a chair in the study” also enter the catalog check. Town prefers models from the selected style pack and checks each proposed placement against the room, furniture, windows and modeled passages. Automatic additions can include a living-room chair, bedroom storage or floor lamps where appropriate and space allows.
 
 Under **Layouts**, review the selected model, dimensions and checked passage. Some pieces have alternative releases with the same dimensions. Use the swap menu and preview the result before applying. The server saves the chosen release and SHA-256 with the design. The local database is SQLite and the hosted design service uses its existing Postgres schema. The model files come from the released asset registry bundled with the app.
 
