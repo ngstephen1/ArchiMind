@@ -156,17 +156,28 @@ def test_explicit_designer_selection_supersedes_catalog_match(
 
 
 @pytest.mark.parametrize(
-    ("message", "split"),
+    ("message", "split", "required"),
     [
-        ("We need six people at one table in the kitchen.", False),
+        ("We need six people at one table in the kitchen.", False, True),
         (
             "Seat six people at one table in the kitchen and a second table is not required.",
             True,
+            True,
+        ),
+        (
+            "Seat six people at one table in the salon if possible, or split dining between the kitchen and salon.",
+            True,
+            False,
+        ),
+        (
+            "Seat six people at one table in the kitchen if possible, or split dining between the kitchen and salon.",
+            True,
+            False,
         ),
     ],
 )
 def test_named_kitchen_dining_gap_is_visible_in_walkable_draft(
-    monkeypatch, tmp_path, message, split
+    monkeypatch, tmp_path, message, split, required
 ):
     from uuid import uuid4
 
@@ -221,18 +232,25 @@ def test_named_kitchen_dining_gap_is_visible_in_walkable_draft(
     assert service.work_once()
     response = client.get(f"/api/jobs/{job}").json()
     assert response["status"] == "ready", response
-    for index, home in enumerate(response["result"]):
-        [gap] = home["evidence"]["furniture_catalog"]["missing_required"]
-        assert (
-            gap["room"] == "kitchen-dining"
-            and gap["category"] == "dining for 6 at one table"
-        )
+    for home in response["result"]:
+        gaps = home["evidence"]["furniture_catalog"]["missing_required"]
+        if required:
+            [gap] = gaps
+            assert (gap["room"], gap["category"]) == (
+                "kitchen-dining",
+                "dining for 6 at one table",
+            )
+        else:
+            assert not gaps
+            comparison = home["evidence"]["comparison"]
+            assert comparison["required_dining_seats"] == 6
+            assert comparison["split_dining"]
         validate_home(home)
-        assert (
-            client.post(f"/api/jobs/{job}/apply", json={"index": index}).status_code
-            == 409
-        )
-    assert client.get(f"/api/projects/{project}").json()["revision"] == 0
+    applied = client.post(f"/api/jobs/{job}/apply", json={"index": 0})
+    assert applied.status_code == (409 if required else 200), applied.text
+    assert client.get(f"/api/projects/{project}").json()["revision"] == (
+        0 if required else 1
+    )
 
 
 def test_manual_release_updates_evidence_without_an_existing_catalog_slot():

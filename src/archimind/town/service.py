@@ -558,6 +558,7 @@ def interpret(req, previous):
             checked = (
                 brief.model_copy(update={"dining_seats": 0})
                 if getattr(req, "furnish_catalog", False)
+                and not (brief.shift_bedroom_chair or brief.closer_study_desk)
                 and dining_gap(brief, previous, req.message)
                 else brief
             )
