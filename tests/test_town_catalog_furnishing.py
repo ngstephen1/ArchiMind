@@ -155,37 +155,107 @@ def test_explicit_designer_selection_supersedes_catalog_match(
     assert render_binding["asset_id"] is None
 
 
-def test_named_kitchen_dining_gap_is_visible_in_walkable_draft():
-    from types import SimpleNamespace
+@pytest.mark.parametrize(
+    ("message", "split"),
+    [
+        ("We need six people at one table in the kitchen.", False),
+        (
+            "Seat six people at one table in the kitchen and a second table is not required.",
+            True,
+        ),
+    ],
+)
+def test_named_kitchen_dining_gap_is_visible_in_walkable_draft(
+    monkeypatch, tmp_path, message, split
+):
+    from uuid import uuid4
 
-    from archimind.town.agents import coordinate
-    from archimind.town.brief_review import requirement_controls
+    from starlette.testclient import TestClient
 
-    question = "We need six people at one table in the kitchen."
-    raw_brief = Brief(
-        width=15,
-        depth=16,
-        formal_salon=True,
-        service_layout=True,
-        compare_tradeoffs=True,
+    from archimind.town import service
+    from archimind.town.api import app
+
+    monkeypatch.setenv("TOWN_MODE", "local")
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("TOWN_DB", str(tmp_path / "town.sqlite"))
+    monkeypatch.setenv("ARCHIMIND_ENABLE_OPENAI_STUDIO", "1")
+    monkeypatch.setenv("TOWN_DAILY_MODEL_CALLS", "1")
+    monkeypatch.setenv("TOWN_DAILY_MICROUSD", "10")
+    monkeypatch.setenv("TOWN_CALL_RESERVE_MICROUSD", "10")
+    monkeypatch.setattr(service.provider, "configuration", lambda _: ("mock", "mock"))
+    monkeypatch.setattr(
+        service.provider,
+        "request",
+        lambda schema, *args, **kwargs: schema(
+            priority="balanced",
+            style="scandinavian",
+            formal_salon=True,
+            clarification="",
+            unsupported=[],
+        ),
     )
-    interpreted, questions = requirement_controls(
-        raw_brief, question, None, preview_catalog_gaps=True
+    service.initialize()
+    client = TestClient(app, base_url="http://127.0.0.1")
+    project = client.post("/api/projects", json={}).json()["project"]
+    submission = client.post(
+        "/api/jobs",
+        json={
+            "id": str(uuid4()),
+            "project": project,
+            "base": 0,
+            "message": message,
+            "live": True,
+            "furnish_catalog": True,
+            "brief": {
+                "width": 15,
+                "depth": 16,
+                "formal_salon": True,
+                "service_layout": True,
+                "compare_tradeoffs": True,
+                "split_dining": split,
+            },
+        },
     )
-    assert not questions and interpreted.dining_seats == 6
-    request = SimpleNamespace(
-        message=question,
-        brief=raw_brief,
-        agent_team=False,
-        live=False,
-        furnish_catalog=True,
-    )
-    homes = coordinate(request, None, lambda *_: interpreted, lambda *args: None)
-    assert homes
-    for home in homes:
+    assert submission.is_success, submission.text
+    job = submission.json()["job"]
+    assert service.work_once()
+    response = client.get(f"/api/jobs/{job}").json()
+    assert response["status"] == "ready", response
+    for index, home in enumerate(response["result"]):
         [gap] = home["evidence"]["furniture_catalog"]["missing_required"]
         assert (
             gap["room"] == "kitchen-dining"
             and gap["category"] == "dining for 6 at one table"
         )
         validate_home(home)
+        assert (
+            client.post(f"/api/jobs/{job}/apply", json={"index": index}).status_code
+            == 409
+        )
+    assert client.get(f"/api/projects/{project}").json()["revision"] == 0
+
+
+def test_manual_release_updates_evidence_without_an_existing_catalog_slot():
+    from archimind.town.designer_chair import chair_options
+    from archimind.town.furnishing import reconcile_manual_release
+
+    brief = Brief(width=15, depth=16, formal_salon=True)
+    home = generate(brief)[0]
+    bedroom = next(p for p in home["rooms"] if p["design"]["room"]["id"] == "bedroom")
+    first, second = chair_options()
+
+    def released(row):
+        return {
+            "binding": {key: row[key] for key in ("concept_id", "version", "sha256")},
+            "name": row["name"],
+            "dimensions_wdh_m": [row["width_m"], row["depth_m"], row["height_m"]],
+        }
+
+    bedroom["designer_chair"] = released(first)
+    target = FurnitureTarget(room="bedroom", category="chair")
+    furnish_draft(home, brief, [target], optional=False)
+    [fit] = home["evidence"]["furniture_catalog"]["placed"]
+    assert fit["sha256"] == first["sha256"]
+    assert "catalog_furniture" not in bedroom
+    reconcile_manual_release(home, bedroom, "desk-chair", released(second))
+    assert fit["sha256"] == second["sha256"]

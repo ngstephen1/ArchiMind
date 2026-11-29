@@ -160,10 +160,11 @@ def coordinate(req, previous, interpret, emit):
         def progress(kind, artifact):
             emit("C", "running", kind, artifact)
             if kind == "Furnished candidate":
+                snapshot = copy.deepcopy(artifact)
 
                 def critique():
-                    validate_home(artifact)
-                    return {"candidate": artifact["id"], **artifact["evidence"]}
+                    validate_home(snapshot)
+                    return {"candidate": snapshot["id"], **snapshot["evidence"]}
 
                 checks.append(
                     pool.submit(

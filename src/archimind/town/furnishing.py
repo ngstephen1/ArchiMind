@@ -89,23 +89,21 @@ def manual_release(part, furniture_id):
 
 def reconcile_manual_release(home, part, furniture_id, record):
     """Keep receipts aligned with the explicit bedroom model selection."""
-    saved = part.get("catalog_furniture", {}).get(furniture_id)
-    if saved is None:
-        return
     binding = record["binding"]
-    updated = {
-        **saved,
+    update = {
         "asset_id": f"designer:{binding['concept_id']}@{binding['version']}",
         "sha256": binding["sha256"],
         "name": record["name"],
         "dimensions_m": record["dimensions_wdh_m"],
         "alternatives": [],
     }
-    part["catalog_furniture"][furniture_id] = updated
+    if saved := part.get("catalog_furniture", {}).get(furniture_id):
+        saved.update(update)
+    room = part["design"]["room"]["id"]
     rows = home.get("evidence", {}).get("furniture_catalog", {}).get("placed", [])
-    for index, row in enumerate(rows):
-        if (row["room"], row["furniture_id"]) == (updated["room"], furniture_id):
-            rows[index] = updated.copy()
+    for row in rows:
+        if (row["room"], row["furniture_id"]) == (room, furniture_id):
+            row.update(update)
 
 
 def catalog_bindings(part):
@@ -287,15 +285,15 @@ def dining_gap(brief, previous, message=""):
         p["design"]["room"]["id"] == "salon" for p in previous.get("rooms", [])
     )
     services = brief.service_layout or bool(previous.get("service_layout"))
-    if not brief.split_dining:
-        for seats, room in named_single_table_requirements(message):
-            capacity = 4 if salon or (room == "kitchen-dining" and services) else 0
-            if seats > capacity:
-                return {
-                    "room": room,
-                    "category": f"dining for {seats} at one table",
-                    "reason": f"verified capacity is {capacity} at this table",
-                }
+    # A named table has its own capacity, even if the brief also permits split dining.
+    for seats, room in named_single_table_requirements(message):
+        capacity = 4 if salon or (room == "kitchen-dining" and services) else 0
+        if seats > capacity:
+            return {
+                "room": room,
+                "category": f"dining for {seats} at one table",
+                "reason": f"verified capacity is {capacity} at this table",
+            }
     capacity = dining_capacity(salon=salon, services=services, split=brief.split_dining)
     if brief.dining_seats <= capacity:
         return None
