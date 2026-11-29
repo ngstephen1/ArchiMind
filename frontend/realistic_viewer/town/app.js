@@ -376,13 +376,29 @@ function draw() {
   const catalog = h.evidence?.furniture_catalog;
   const report = el("catalogEvidence");
   const missing = catalog?.missing_required || [];
-  const selections = (catalog?.placed || []).map(item =>
-    `${item.room}: ${item.name} (${item.dimensions_m.join(" × ")} m). Checked with a ${item.passage_m} m modeled passage.`);
-  report.hidden = !missing.length && !selections.length;
-  report.textContent = [
-    ...missing.map(item => `Missing required furniture in ${item.room}: ${item.category} (${item.reason}).`),
-    ...selections,
-  ].join(" ");
+  const placements = catalog?.placed || [];
+  report.hidden = !missing.length && !placements.length;
+  report.replaceChildren();
+  if (missing.length) {
+    const warning = node("div", "");
+    warning.className = "catalog-warning";
+    warning.append(node("strong", "Required furniture is unresolved"));
+    const list = node("ul", "");
+    for (const item of missing)
+      list.append(node("li", `Missing required furniture in ${item.room}: ${item.category.replaceAll("-", " ")} (${item.reason}).`));
+    warning.append(list);
+    report.append(warning);
+  }
+  if (placements.length) {
+    report.append(node("h3", "Verified catalog furniture"));
+    const list = node("ul", "");
+    for (const item of placements) {
+      const row = node("li", `${item.room} · ${item.name} · ${item.dimensions_m.join(" × ")} m`);
+      row.title = item.asset_id;
+      list.append(row);
+    }
+    report.append(list, node("small", `Checked against a ${placements[0].passage_m} m modeled passage.`));
+  }
   const swaps = el("catalogSwaps");
   swaps.replaceChildren();
   for (const item of catalog?.placed || []) {
