@@ -198,12 +198,22 @@ def save_view(scene, out, name, linear_master):
         scene.render.image_settings.file_format = "PNG"
 
 
-def window_backdrop(world):
+def window_backdrop(world, meadow=False):
     """Give the visible openings a neutral daylight backdrop, separate from illumination."""
     tree = world.node_tree
     sky = tree.nodes.new("ShaderNodeBackground")
     sky.name = "Window backdrop"
     sky.inputs["Color"].default_value = (0.28, 0.36, 0.48, 1)
+    if meadow:
+        landscape = tree.nodes.new("ShaderNodeTexEnvironment")
+        source = (
+            Path(__file__).resolve().parents[1]
+            / "frontend/realistic_viewer/town/materials/meadow-4k.jpg"
+        )
+        landscape.image = bpy.data.images.load(str(source), check_existing=True)
+        landscape.image.pack()
+        tree.links.new(landscape.outputs["Color"], sky.inputs["Color"])
+        sky.inputs["Strength"].default_value = 0.7
     view = tree.nodes.new("ShaderNodeLightPath")
     result = tree.nodes.new("ShaderNodeMixShader")
     tree.links.new(view.outputs["Is Camera Ray"], result.inputs[0])
@@ -269,6 +279,7 @@ def render(args):
     slots = (
         {part["id"]: set(part["placed"]) for part in style["rooms"]} if style else {}
     )
+    detailed = board.get("furniture_profile") == "detailed-v1"
     out = args.output.resolve()
     out.mkdir(parents=True, exist_ok=False)
     (out / "manifest.json").write_bytes(source)
@@ -288,7 +299,14 @@ def render(args):
             args.originals,
             True,
             include_hall=False,
-            style_slots=slots.get("bedroom", set()),
+            style_slots=slots.get("bedroom", set())
+            | set(
+                item["id"]
+                for part in board["rooms"]
+                if part["room"]["id"] == "bedroom"
+                for item in part["furniture"]
+                if detailed and item["parts"]
+            ),
             pleated_curtains=style is None,
             shared_walls=shared_walls["bedroom"],
         )
@@ -351,6 +369,14 @@ def render(args):
         bump.inputs["Distance"].default_value = 0.0016
         tree.links.new(tex.outputs["Fac"], bump.inputs["Height"])
         tree.links.new(bump.outputs["Normal"], shader.inputs["Normal"])
+
+    if detailed:
+        veneer = bpy.data.images.get("oak-veneer-512.jpg")
+        if veneer:
+            bedroom.texture(finishes["walnut"], veneer, 1.8, tint=True)
+        steel = finishes["steel"].node_tree.nodes.get("Principled BSDF")
+        steel.inputs["Roughness"].default_value = 0.31
+        steel.inputs["Metallic"].default_value = 0.64
 
     def surface_finishes(objects, overrides):
         for obj in objects:
@@ -427,6 +453,13 @@ def render(args):
                             (1, 0.75, 0.45),
                         )
             translate_new(before, part["origin"])
+        elif detailed:
+            before = set(bpy.data.objects)
+            for item in part["furniture"]:
+                if item["id"] not in slots.get("bedroom", set()):
+                    for piece in item["parts"]:
+                        studio_piece(piece, finishes)
+            translate_new(before, part["origin"])
         for v in part["cameras"]:
             obj = camera(v, room["id"] + "-" + v["id"])
             views.append((room["id"], obj.name))
@@ -446,8 +479,10 @@ def render(args):
     if style:
         dress_scene(style, board, bedroom, out)
         fabrics = attach_textile_detail()
-        if board.get("presentation_detail"):
-            window_backdrop(scene.world)
+        if board.get("presentation_detail") or board.get("furniture_profile"):
+            window_backdrop(
+                scene.world, meadow=board.get("furniture_profile") == "detailed-v1"
+            )
     scene["board_sha256"] = hashlib.sha256(source).hexdigest()
     scene.cycles.use_adaptive_sampling = True
     scene.cycles.adaptive_threshold = 0.025 if args.proof else 0.012

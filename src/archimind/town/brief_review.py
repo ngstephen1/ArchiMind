@@ -701,7 +701,9 @@ def _widths(text):
     }
 
 
-def requirement_controls(brief, message, previous, *, evaluate_passage=True):
+def requirement_controls(
+    brief, message, previous, *, evaluate_passage=True, preview_catalog_gaps=False
+):
     """Return normalized controls and any conflicts that need user confirmation."""
     reviewed_program = brief.compare_tradeoffs or brief.compare_zoning
     evidence = (previous or {}).get("evidence", {}).get("comparison", {})
@@ -1085,7 +1087,7 @@ def requirement_controls(brief, message, previous, *, evaluate_passage=True):
                     f"The five-room program has no modeled table in the {room_label}. "
                     f"Confirm how to accommodate the requested {amount} places there."
                 )
-            elif amount > 4:
+            elif amount > 4 and not preview_catalog_gaps:
                 questions.append(
                     f"The {room_label} has four modeled places at one table. "
                     f"Confirm how to accommodate the requested {amount} places there."

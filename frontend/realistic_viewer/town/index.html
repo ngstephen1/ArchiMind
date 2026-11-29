@@ -15,6 +15,7 @@
       <nav>
         <button id="openPhotoHome" hidden>Photo home</button>
         <button id="openPhotoStudio" hidden>Photo studio</button>
+        <a id="furnishedShowcase" href="?showcase=furnished&amp;setting=meadow">Furnished showcase</a>
         <button id="tour">Visit showcase</button
         ><button id="design" class="dark">Design a home ↗</button>
       </nav>
@@ -273,6 +274,22 @@
         <label><input id="compareZoning" type="checkbox"> Compare gallery and grouped service-core zoning with a formal salon</label>
         <p>Four modeled places per table. Set zero to leave the dining count open. Passage width is a plan check. Measure the clear opening and turning space on site.</p>
       </details>
+      <details id="catalogControls">
+        <summary>Require additional furniture</summary>
+        <label>Room <select id="catalogRoom">
+          <option value="living">Living room</option><option value="study">Study</option>
+          <option value="bedroom">Bedroom</option><option value="salon">Salon</option>
+          <option value="kitchen-dining">Kitchen and dining</option><option value="bathroom">Bathroom</option>
+        </select></label>
+        <label>Furniture <select id="catalogCategory">
+          <option value="">No additional requirement</option>
+          <option value="chair">Chair</option><option value="desk">Desk</option>
+          <option value="storage">Storage</option><option value="sofa">Sofa</option>
+          <option value="lamp">Floor lamp</option>
+          <option value="bed">Bed</option><option value="wardrobe">Wardrobe</option>
+          <option value="dining-table">Dining table</option><option value="toilet">Toilet</option>
+        </select></label>
+      </details>
       <section id="reviewBrief" hidden aria-live="polite"></section>
       <fieldset id="locks">
         <legend>Keep these rooms in the next revision</legend>
@@ -332,6 +349,8 @@
           aria-label="Floor plan of the selected alternative"
         ></canvas>
         <p id="evidence"></p>
+        <p id="catalogEvidence" role="status" hidden></p>
+        <div id="catalogSwaps"></div>
         <div id="comparisonMeasures"></div>
         <div class="actions">
           <button id="visit">Walk through preview</button

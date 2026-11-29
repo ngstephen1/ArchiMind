@@ -10,6 +10,7 @@ import { dressFurniture } from "../src/pack_furniture.js";
 import { loadStylePack } from "../src/style_pack.js";
 import { manifestText } from "./bedroom_manifest.js";
 import { homeBoard } from "./home_board.js";
+import { FURNITURE_PROFILE } from "./furniture_detail.js";
 import { dressingOrigin } from "./floor.js";
 
 const assets = fileURLToPath(
@@ -90,7 +91,7 @@ for (const part of snapshot.home.rooms) {
     throw Error("Saved dressing failed to resolve.");
   const tagged = new Map();
   const bindings = part.style.bindings.filter(
-    (b) => b.furniture_id !== "belaya",
+    (b) => b.furniture_id !== "belaya" && !(snapshot.home.furniture_profile === FURNITURE_PROFILE && part.finish_overrides?.objects?.[b.furniture_id]),
   );
   const furniture = dressFurniture({
     bindings,

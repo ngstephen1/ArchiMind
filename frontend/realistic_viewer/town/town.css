@@ -43,13 +43,19 @@ input,
 textarea {
   font: inherit;
 }
-button {
+button,
+#furnishedShowcase {
   border: 1px solid #b9c2b7;
   border-radius: 7px;
   background: #fffdf6;
   color: #29463c;
   padding: 0.54rem 0.9rem;
   cursor: pointer;
+}
+#furnishedShowcase {
+  align-content: center;
+  font-size: 13px;
+  text-decoration: none;
 }
 button:disabled {
   opacity: 0.52;

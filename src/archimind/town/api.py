@@ -88,12 +88,19 @@ def handle(request, data):
         and request.method == "POST"
         and os.getenv("TOWN_MODE") == "local"
     ):
-        source = Path(os.getenv("TOWN_STATIC", "")) / "showcase.json"
-        if not source.is_file():
+        static = Path(os.getenv("TOWN_STATIC", ""))
+        available = [
+            json.loads(source.read_text())
+            for name in ("showcase.json", "furnished-showcase.json")
+            if (source := static / name).is_file()
+        ]
+        if not available:
             raise db.Problem("Rebuild the local Town to edit its showcase.", 503)
-        home = json.loads(source.read_text())
+        home = next(
+            (home for home in available if data == {"home_id": home["id"]}), None
+        )
         if (
-            data != {"home_id": home["id"]}
+            not home
             or digest({k: v for k, v in home.items() if k != "id"}) != home["id"]
         ):
             raise db.Problem("The showcase has changed. Reload the house.", 409)
@@ -355,11 +362,53 @@ def handle(request, data):
                     (path[1],),
                 )
                 return {"cancelled": True}
+            if (
+                request.method == "POST"
+                and path[-1] == "furniture"
+                and status == "ready"
+            ):
+                from .furnishing import swap_draft_furniture
+
+                index = data["index"]
+                if type(index) is not int or not 0 <= index < len(result):
+                    raise db.Problem("Choose a valid layout index.")
+                if (
+                    db.project(q, owner, p) != base
+                    or result[index]["id"] != data["home_id"]
+                ):
+                    raise db.Problem(
+                        "The furniture proposal changed. Reopen the layout.", 409
+                    )
+                try:
+                    updated = swap_draft_furniture(
+                        result[index],
+                        data["room"],
+                        data["furniture_id"],
+                        data["asset_id"],
+                    )
+                except ValueError as exc:
+                    raise db.Problem(str(exc)) from None
+                q("UPDATE jobs SET result=? WHERE id=?", (json.dumps(result), path[1]))
+                return {"home": updated}
             if request.method == "POST" and path[-1] == "apply" and status == "ready":
                 index = data.get("index")
                 if type(index) is not int or not 0 <= index < len(result):
                     raise db.Problem("Choose a valid layout index.")
-                return db.apply(q, owner, p, base, result[index])
+                candidate = result[index]
+                if "home_id" in data and candidate["id"] != data["home_id"]:
+                    raise db.Problem(
+                        "The furniture proposal changed. Reopen the layout.", 409
+                    )
+                if (
+                    candidate.get("evidence", {})
+                    .get("furniture_catalog", {})
+                    .get("missing_required")
+                ):
+                    raise db.Problem(
+                        "Resolve the missing required furniture before applying this layout.",
+                        409,
+                    )
+                return db.apply(q, owner, p, base, candidate)
     raise db.Problem("Unavailable action.", 404)
 
 

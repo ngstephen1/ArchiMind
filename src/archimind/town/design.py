@@ -136,6 +136,10 @@ def apply_style(home, style):
         designer |= set(part.get("designer_collection", {}))
         designer.add("belaya")  # Town renders this reserved product or its fallback.
         part["style"] = style_payload(design, pack, seed, designer_ids=designer)
+        if part.get("catalog_furniture"):
+            from .furnishing import catalog_bindings
+
+            catalog_bindings(part)
         if home.get("presentation_detail") and design.room.id in ("salon", "bedroom"):
             for item in part["style"]["dressing"]:
                 if item["kind"] in ("plant", "curtain"):

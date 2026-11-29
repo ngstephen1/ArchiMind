@@ -1,3 +1,4 @@
+import { detailedFurniture } from "./furniture_detail.js";
 import { studioFurniture } from "./studio_furniture.js";
 
 const LOOSE = new Set([
@@ -119,14 +120,14 @@ export function presentationFurniture(part) {
   return [...grouped, ...tables];
 }
 
-export function presentationFurnitureParts(part, item, studio) {
+export function presentationFurnitureParts(part, item, studio, detailed = false) {
   const tables = individualTables(part);
   if (tables) {
     if (item.id === "salon-suite")
       return studioFurniture(item, part.suite_yaw_deg).filter(piece => !piece.coffeeComponent);
     if (tables.some(table => table.id === item.id)) return buildPiece(part, item);
   }
-  return savedFurnitureParts(part, item, studio);
+  return savedFurnitureParts(part, item, studio, detailed);
 }
 
 export function schematicFurniture(part) {
@@ -143,7 +144,7 @@ export function schematicFurniture(part) {
   });
 }
 
-export function savedFurnitureParts(part, f, studio) {
+export function savedFurnitureParts(part, f, studio, detailed = false) {
   if (f.id === "salon-suite" && !part.suite_yaw_deg && part.coffee_tables) {
     const original = studioFurniture(f).filter((p) => !p.coffeeComponent);
     for (const table of part.coffee_tables) {
@@ -155,6 +156,7 @@ export function savedFurnitureParts(part, f, studio) {
     return original;
   }
   if (part.piece_edits?.[f.id]) return buildPiece(part, f);
+  if (detailed) return detailedFurniture(f, part.suite_yaw_deg, part.dining_variant);
   return studio
     ? studioFurniture(f, part.suite_yaw_deg, part.dining_variant)
     : [];
