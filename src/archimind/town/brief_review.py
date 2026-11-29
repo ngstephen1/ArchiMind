@@ -592,7 +592,7 @@ def _named_single_tables(clauses, *, include_split=False, exclude_preferences=Fa
                     dining[: table.start()],
                 )
                 or re.match(
-                    r"\s*,?\s*(?:(?:if|where) (?:at all )?(?:possible|practical|feasible|space allows|it fits)|as a preference|preferably)\b",
+                    r"\s*,?\s*(?:(?:if|where) (?:at all )?(?:possible|practical|feasible|space allows|it fits)|as a preference)\b(?=\s*(?:[,.;!?]|or\b|$))",
                     dining[table.end() :],
                 )
             ):
@@ -911,7 +911,7 @@ def requirement_controls(
         catalog_tracks_kitchen = preview_catalog_gaps and (
             amount,
             "kitchen-dining",
-        ) in named_single_table_requirements(message, include_preferences=split)
+        ) in named_single_table_requirements(message, include_preferences=True)
         if amount > 4 and not catalog_tracks_kitchen:
             questions.append(
                 f"The kitchen-dining room has four modeled places. "

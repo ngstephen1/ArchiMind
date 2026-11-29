@@ -216,6 +216,7 @@ def coordinate(req, previous, interpret, emit):
             draft_brief = (
                 brief.model_copy(update={"dining_seats": 0})
                 if missing_dining
+                and not (brief.shift_bedroom_chair or brief.closer_study_desk)
                 else brief
             )
             homes = generate(draft_brief, previous, on_progress=progress)

@@ -156,28 +156,38 @@ def test_explicit_designer_selection_supersedes_catalog_match(
 
 
 @pytest.mark.parametrize(
-    ("message", "split", "required"),
+    ("message", "split", "missing_room"),
     [
-        ("We need six people at one table in the kitchen.", False, True),
+        ("We need six people at one table in the kitchen.", False, "kitchen-dining"),
         (
             "Seat six people at one table in the kitchen and a second table is not required.",
             True,
+            "kitchen-dining",
+        ),
+        (
+            "Seat six people at one table in the kitchen, preferably near the window, and a second table is not required.",
             True,
+            "kitchen-dining",
+        ),
+        (
+            "Seat six people at one table in the kitchen if possible, or seat six people at one table in the salon.",
+            False,
+            "salon",
         ),
         (
             "Seat six people at one table in the salon if possible, or split dining between the kitchen and salon.",
             True,
-            False,
+            None,
         ),
         (
             "Seat six people at one table in the kitchen if possible, or split dining between the kitchen and salon.",
             True,
-            False,
+            None,
         ),
     ],
 )
 def test_named_kitchen_dining_gap_is_visible_in_walkable_draft(
-    monkeypatch, tmp_path, message, split, required
+    monkeypatch, tmp_path, message, split, missing_room
 ):
     from uuid import uuid4
 
@@ -234,10 +244,10 @@ def test_named_kitchen_dining_gap_is_visible_in_walkable_draft(
     assert response["status"] == "ready", response
     for home in response["result"]:
         gaps = home["evidence"]["furniture_catalog"]["missing_required"]
-        if required:
+        if missing_room:
             [gap] = gaps
             assert (gap["room"], gap["category"]) == (
-                "kitchen-dining",
+                missing_room,
                 "dining for 6 at one table",
             )
         else:
@@ -247,9 +257,9 @@ def test_named_kitchen_dining_gap_is_visible_in_walkable_draft(
             assert comparison["split_dining"]
         validate_home(home)
     applied = client.post(f"/api/jobs/{job}/apply", json={"index": 0})
-    assert applied.status_code == (409 if required else 200), applied.text
+    assert applied.status_code == (409 if missing_room else 200), applied.text
     assert client.get(f"/api/projects/{project}").json()["revision"] == (
-        0 if required else 1
+        0 if missing_room else 1
     )
 
 
