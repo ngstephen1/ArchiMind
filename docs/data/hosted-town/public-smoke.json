@@ -1,0 +1,30 @@
+{
+  "frontend": "https://archimind-town-walkthrough.vercel.app",
+  "backend": "https://town-api-4sytpkngwq-uc.a.run.app",
+  "backend_commit": "77547ac141789d965c5eaef3b3e7cc751b193d62",
+  "browsers": [
+    "1440\u00d71000",
+    "390\u00d7844"
+  ],
+  "known_limits": "Hosted Blender unavailable; production Revisions use Postgres.",
+  "account_checks": [
+    {
+      "revision": 2,
+      "stale_status": 409,
+      "answer": "Revision 2 \u00b7 salon salon-dining: 4 modeled places at one table; kitchen-dining breakfast-suite: 4 modeled places at one table. Each count applies to its own table."
+    },
+    {
+      "revision": 2,
+      "stale_status": 409,
+      "answer": "Revision 2 \u00b7 salon salon-dining: 4 modeled places at one table; kitchen-dining breakfast-suite: 4 modeled places at one table. Each count applies to its own table."
+    }
+  ],
+  "cross_account": [
+    404,
+    404,
+    404,
+    404
+  ],
+  "anonymous": 401,
+  "errors": []
+}
