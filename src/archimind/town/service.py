@@ -583,10 +583,7 @@ def _interpret(req, previous):
             brief,
             req.message,
             previous,
-            preview_catalog_gaps=use_catalog
-            and not (
-                brief.locks or brief.shift_bedroom_chair or brief.closer_study_desk
-            ),
+            preview_catalog_gaps=use_catalog,
         )
         if questions:
             raise BriefClarification(
