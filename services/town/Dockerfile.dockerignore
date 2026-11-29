@@ -1,0 +1,12 @@
+**
+!README.md
+!pyproject.toml
+!src/
+!src/archimind/
+!src/archimind/**
+!services/
+!services/town/
+!services/town/requirements.txt
+!services/town/serve.py
+**/__pycache__
+**/*.pyc
