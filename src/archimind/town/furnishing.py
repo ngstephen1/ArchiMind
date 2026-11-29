@@ -278,8 +278,6 @@ def dining_gap(brief, previous, message=""):
     from .brief_review import named_single_table_requirements
     from .design import dining_capacity
 
-    if brief.locks or brief.shift_bedroom_chair or brief.closer_study_desk:
-        return None
     previous = previous or {}
     salon = brief.formal_salon or any(
         p["design"]["room"]["id"] == "salon" for p in previous.get("rooms", [])

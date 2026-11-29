@@ -259,3 +259,19 @@ def test_manual_release_updates_evidence_without_an_existing_catalog_slot():
     assert "catalog_furniture" not in bedroom
     reconcile_manual_release(home, bedroom, "desk-chair", released(second))
     assert fit["sha256"] == second["sha256"]
+
+
+def test_named_salon_capacity_gap_survives_unrelated_room_lock():
+    from archimind.town.furnishing import dining_gap
+
+    prior = Brief(width=15, depth=16, formal_salon=True, split_dining=True)
+    previous = generate(prior)[0]
+    locked_revision = prior.model_copy(update={"locks": ["study"], "dining_seats": 6})
+    message = (
+        "Seat six people at one table in the salon and a second table is not required."
+    )
+    assert dining_gap(locked_revision, previous, message) == {
+        "room": "salon",
+        "category": "dining for 6 at one table",
+        "reason": "verified capacity is 4 at this table",
+    }
