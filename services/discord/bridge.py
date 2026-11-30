@@ -26,6 +26,7 @@ from archimind.town import (
     study_edit,
 )
 from archimind.town import service as town
+from archimind.town.brief_review import WIDTH
 from archimind.town.design import Brief, generate, interpret_offline, validate_home
 from archimind.town.room_photos import prepare_photo
 
@@ -141,6 +142,10 @@ def work(thread, actor, message):
         r"(?:move|pull|slide) (?:the |this )?(?:bedroom )?(?:desk )?chair (?:back )?(?:30 ?cm|300 ?mm|0\.3 ?m) away from the desk[.!]?",
         folded,
     )
+    if "\n" in brief_text and any(
+        "\n" in match[0] for match in re.finditer(WIDTH, brief_text, re.I)
+    ):
+        return "Please put each passage instruction and its complete measurement on one line, for example ‘Keep a 90 cm passage’. Then resend your brief so Town can distinguish it from furniture dimensions."
     if folded.startswith("review photos"):
         size = re.fullmatch(
             r"review photos (\d+(?:\.\d+)?) ?(?:x|×) ?(\d+(?:\.\d+)?) ?m", folded

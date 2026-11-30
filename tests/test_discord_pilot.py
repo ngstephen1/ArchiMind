@@ -185,6 +185,10 @@ def test_older_draft_cannot_replace_newer_request(tmp_path, monkeypatch):
     code = store.browser_confirm(store.invite("room", "visitor"), "owner")
     bridge.work("room", "visitor", {"id": "1", "content": "confirm " + code})
     bridge.work("room", "visitor", {"id": "2", "content": "propose quiet study"})
+    clarification = bridge.work(
+        "room", "visitor", {"id": "8", "content": "Keep a 90 cm\npassage."}
+    )
+    assert "complete measurement on one line" in clarification
     jobs = []
     monkeypatch.setattr(town, "enqueue", lambda owner, req, **kwargs: jobs.append(req))
     bridge.work(
