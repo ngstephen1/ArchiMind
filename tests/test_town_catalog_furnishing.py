@@ -351,9 +351,22 @@ def test_saved_chair_move_preserves_split_seating_and_reports_named_table_gap(
         message="Seat six people at one table in the kitchen.",
     )
     monkeypatch.setattr(service, "_interpret", lambda req, home: req.brief)
+    events = []
     results = agents.coordinate(
-        request, previous, service.interpret, lambda *args: None
+        request, previous, service.interpret, lambda *event: events.append(event)
     )
+    assert {
+        artifact["id"]
+        for _, _, label, artifact in events
+        if label == "Furnished candidate"
+    } == {home["id"] for home in results}
+    assert {
+        artifact["candidate"]
+        for agent, state, label, artifact in events
+        if agent == "D"
+        and state == "completed"
+        and label.startswith("Validate candidate ")
+    } == {home["id"] for home in results}
 
     def chair_x(home):
         bedroom = next(

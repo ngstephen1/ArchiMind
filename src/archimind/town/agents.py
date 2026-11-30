@@ -219,7 +219,15 @@ def coordinate(req, previous, interpret, emit):
                 and not (brief.shift_bedroom_chair or brief.closer_study_desk)
                 else brief
             )
-            homes = generate(draft_brief, previous, on_progress=progress)
+
+            def layout_progress(kind, artifact):
+                if kind == "Furnished candidate" and (
+                    use_catalog or required_furniture
+                ):
+                    return  # Publish and critique the completed furnishing pass below.
+                progress(kind, artifact)
+
+            homes = generate(draft_brief, previous, on_progress=layout_progress)
             emit("C", "completed", "Furnishing complete", {"candidates": len(homes)})
         if use_catalog or required_furniture:
             for home in homes:
@@ -234,6 +242,7 @@ def coordinate(req, previous, interpret, emit):
                     ),
                     missing_dining=missing_dining,
                 )
+                progress("Furnished candidate", home)
             emit(
                 "B",
                 "completed",
