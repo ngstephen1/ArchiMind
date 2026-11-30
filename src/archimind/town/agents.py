@@ -210,7 +210,8 @@ def coordinate(req, previous, interpret, emit):
             refresh_geometry_evidence(home)
             home.pop("id")
             home["id"] = digest(home)
-            emit("C", "skipped", "Style edit preserves geometry", {})
+            if not (use_catalog or required_furniture):
+                emit("C", "skipped", "Style edit preserves geometry", {})
             homes = [home]
         else:
             draft_brief = (
@@ -228,7 +229,6 @@ def coordinate(req, previous, interpret, emit):
                 progress(kind, artifact)
 
             homes = generate(draft_brief, previous, on_progress=layout_progress)
-            emit("C", "completed", "Furnishing complete", {"candidates": len(homes)})
         if use_catalog or required_furniture:
             for home in homes:
                 furnishing.furnish_draft(
@@ -249,6 +249,8 @@ def coordinate(req, previous, interpret, emit):
                 "Fit verified catalog furniture",
                 {"proposals": [h["evidence"]["furniture_catalog"] for h in homes]},
             )
+        if not style_only or use_catalog or required_furniture:
+            emit("C", "completed", "Furnishing complete", {"candidates": len(homes)})
         for h in homes:
             rooms = {p["design"]["room"]["id"]: p["design"]["room"] for p in h["rooms"]}
             if "salon" not in rooms:

@@ -305,11 +305,21 @@ def test_named_salon_capacity_gap_survives_unrelated_room_lock():
     }
 
 
-def test_preferred_six_seats_accepts_four_seat_salon_fallback():
+@pytest.mark.parametrize(
+    "qualifier",
+    [
+        "if possible",
+        "if  possible",
+        "if\u00a0possible",
+        "when possible",
+        "where feasible",
+    ],
+)
+def test_preferred_six_seats_accepts_four_seat_salon_fallback(qualifier):
     from archimind.town.brief_review import requirement_controls
     from archimind.town.furnishing import dining_gap
 
-    message = "Seat six people at one table in the kitchen if possible, otherwise four at one table in the salon."
+    message = f"Seat six people at one table in the kitchen {qualifier}, otherwise four at one table in the salon."
     brief = Brief(width=15, depth=16, formal_salon=True, compare_tradeoffs=True)
     normalized, questions = requirement_controls(
         brief, message, None, preview_catalog_gaps=True
@@ -322,6 +332,12 @@ def test_preferred_six_seats_accepts_four_seat_salon_fallback():
         explicit, message, None, preview_catalog_gaps=True
     )
     assert questions and kept.dining_seats == 6
+    split = brief.model_copy(update={"split_dining": True})
+    split_message = "Prefer six at one table in the kitchen if possible, otherwise two at one table in the salon and two at one table in the kitchen."
+    normalized, questions = requirement_controls(
+        split, split_message, None, preview_catalog_gaps=True
+    )
+    assert not questions and normalized.dining_seats == 4
 
 
 def test_saved_chair_move_preserves_split_seating_and_reports_named_table_gap(
@@ -367,6 +383,8 @@ def test_saved_chair_move_preserves_split_seating_and_reports_named_table_gap(
         and state == "completed"
         and label.startswith("Validate candidate ")
     } == {home["id"] for home in results}
+
+    assert [state for agent, state, _, _ in events if agent == "C"][-1] == "completed"
 
     def chair_x(home):
         bedroom = next(
