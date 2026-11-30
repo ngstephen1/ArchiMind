@@ -188,9 +188,14 @@ def test_older_draft_cannot_replace_newer_request(tmp_path, monkeypatch):
     jobs = []
     monkeypatch.setattr(town, "enqueue", lambda owner, req, **kwargs: jobs.append(req))
     bridge.work(
-        "room", "visitor", {"id": "10", "content": "Can you design a home for four?"}
+        "room",
+        "visitor",
+        {
+            "id": "10",
+            "content": "Can you design a home for four?\nKeep a 90 cm passage.",
+        },
     )
-    assert len(jobs) == 1
+    assert len(jobs) == 1 and jobs[0].message.endswith("\nKeep a 90 cm passage.")
     with pytest.raises(town.Problem, match="new proposal"):
         bridge.work("room", "visitor", {"id": "11", "content": "approve"})
     assert "newer proposal" in bridge.work(

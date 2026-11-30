@@ -133,7 +133,8 @@ def guest(actor, text):
 
 def work(thread, actor, message):
     msg = message["id"]
-    text = " ".join(message.get("content", "").split())
+    brief_text = message.get("content", "").strip()
+    text = " ".join(brief_text.split())
     # Town's existing live worker interprets free-form briefs outside the save transaction.
     folded = text.casefold()
     chair_command = re.fullmatch(
@@ -292,7 +293,7 @@ def work(thread, actor, message):
             project=project,
             base=head,
             brief=Brief(),
-            message=text[:1800],
+            message=brief_text[:1800],
             live=True,
             agent_team=True,
         )
@@ -369,7 +370,11 @@ def work(thread, actor, message):
             ):
                 if store.newer_proposal(q, thread, msg):
                     return "A newer proposal already exists in this thread."
-                brief = text[8:].strip() if folded.startswith("propose ") else text
+                brief = (
+                    brief_text.split(maxsplit=1)[1]
+                    if folded.startswith("propose ")
+                    else brief_text
+                )
                 if chair_command:
                     proposed = designer_chair.chair_pullout(
                         q, owner, project, {"base": head}, apply=False
