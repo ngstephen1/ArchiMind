@@ -336,7 +336,7 @@ def _affirmative_clauses(message):
     message = re.sub(
         r"\b(?:don['’]t|do not|never)\b[^.;!?\n]*,\s*or\b[^.;!?\n]*",
         "",
-        _join_wrapped_qualifiers(message).lower(),
+        re.sub(r"[^\S\r\n]+", " ", _join_wrapped_qualifiers(message).lower()),
     )
     # A counted table suggestion phrased as a question is exploratory.
     message = re.sub(
