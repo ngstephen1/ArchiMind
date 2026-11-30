@@ -308,8 +308,13 @@ COORDINATED_OPENING = re.compile(
 )
 
 
+def _horizontal_spaces(text):
+    return re.sub(r"[^\S\r\n]+", " ", text)
+
+
 def _join_wrapped_qualifiers(message):
     """Keep a line-wrapped location or scope qualifier with its requirement."""
+    message = _horizontal_spaces(message)
     for allocations in (SAME_TABLE_ENDS, SEPARATE_TABLE_COUNTS):
         message = re.sub(
             allocations.pattern,
@@ -379,31 +384,34 @@ def salon_choice(message):
     for sentence, following, continuation in zip(
         sentences, following_sentences, continuations, strict=True
     ):
+        normalized = _horizontal_spaces(sentence).lower()
         wrapped_condition = not following.rstrip().endswith(
             (".", "?", "!", ";")
-        ) and re.match(CONDITIONAL_CONTINUATION, continuation.lower())
-        exclusion = re.match(SALON_EXCLUSION, sentence.lower())
+        ) and re.match(
+            CONDITIONAL_CONTINUATION, _horizontal_spaces(continuation).lower()
+        )
+        exclusion = re.match(SALON_EXCLUSION, normalized)
         if (
             exclusion
             and not conditional_correction
-            and not re.match(
-                CONDITIONAL_CONTINUATION, sentence[exclusion.end() :].lower()
-            )
+            and not re.match(CONDITIONAL_CONTINUATION, normalized[exclusion.end() :])
         ):
             decision = False
             statement = sentence.strip()
         elif (
             not conditional_correction
-            and re.match(SALON_DECLINE, sentence.lower())
+            and re.match(SALON_DECLINE, normalized)
             and (
-                re.search(r"\bsalon\b|" + FIVE_STANDARD_ROOMS, sentence, re.IGNORECASE)
+                re.search(
+                    r"\bsalon\b|" + FIVE_STANDARD_ROOMS, normalized, re.IGNORECASE
+                )
                 or (decision is True and previous == statement)
             )
         ):
             decision = False
             statement = sentence.strip()
         elif not exclusion and (
-            re.fullmatch(SALON_ONLY, sentence.strip().lower())
+            re.fullmatch(SALON_ONLY, normalized.strip())
             or any(
                 re.search(SALON_ACTION, clause)
                 for clause in _affirmative_clauses(sentence)
@@ -533,7 +541,6 @@ def _paired_room_allocations(clauses):
 def _dining_clauses(clauses, *, for_arrangement=False):
     for clause in _paired_room_allocations(clauses):
         for home in _home_meal_clauses(clause):
-            home = re.sub(r"[^\S\r\n]+", " ", home)
             if re.search(DINING_CONTEXT, home) and not OPTIONAL_STANDALONE.fullmatch(
                 home.strip()
             ):

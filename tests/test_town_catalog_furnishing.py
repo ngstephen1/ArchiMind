@@ -400,3 +400,28 @@ def test_saved_chair_move_preserves_split_seating_and_reports_named_table_gap(
             home["evidence"]["furniture_catalog"]["missing_required"][0]["room"]
             == "kitchen-dining"
         )
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Six people at one  table in the kitchen? Four dining seats are required.",
+        "Keep a passage of  at least 90 cm between the sofa and cabinet.",
+        "For dinner at a  restaurant, seat six people at one table. We need four dining seats.",
+        "Seat four at one  table in the kitchen. Seat two at another table in the formal salon.",
+        "Avoid a plan with a formal  salon.",
+    ],
+)
+def test_extra_horizontal_spaces_preserve_brief_requirements(message):
+    from archimind.town.brief_review import requirement_controls, salon_choice
+
+    plain = message.replace("  ", " ")
+    brief = Brief(
+        width=15, depth=16, formal_salon=True, compare_tradeoffs=True, split_dining=True
+    )
+
+    def review(text):
+        return requirement_controls(brief, text, None, preview_catalog_gaps=True)
+
+    assert review(message) == review(plain)
+    assert salon_choice(message)[0] == salon_choice(plain)[0]
