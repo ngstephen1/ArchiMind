@@ -305,11 +305,14 @@ def test_named_salon_capacity_gap_survives_unrelated_room_lock():
     }
 
 
-def test_preferred_six_seats_accepts_four_seat_salon_fallback():
+@pytest.mark.parametrize(
+    "qualifier", ["if possible", "when possible", "where feasible"]
+)
+def test_preferred_six_seats_accepts_four_seat_salon_fallback(qualifier):
     from archimind.town.brief_review import requirement_controls
     from archimind.town.furnishing import dining_gap
 
-    message = "Seat six people at one table in the kitchen if possible, otherwise four at one table in the salon."
+    message = f"Seat six people at one table in the kitchen {qualifier}, otherwise four at one table in the salon."
     brief = Brief(width=15, depth=16, formal_salon=True, compare_tradeoffs=True)
     normalized, questions = requirement_controls(
         brief, message, None, preview_catalog_gaps=True

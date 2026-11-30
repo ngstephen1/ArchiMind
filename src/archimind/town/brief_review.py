@@ -581,6 +581,9 @@ def _normalize_table_ends(text):
     return SAME_TABLE_ENDS.sub(combine, text)
 
 
+NAMED_TABLE_PREFERENCE = r"(?:(?:if|when|where) (?:at all )?(?:possible|practical|feasible|space (?:allows|permits)|it fits)|as a preference)\b"
+
+
 def _named_single_tables(clauses, *, include_split=False, exclude_preferences=False):
     for clause in _dining_clauses(clauses):
         dining = _normalize_table_ends(DINING_RANGE.sub(" ", clause))
@@ -592,7 +595,7 @@ def _named_single_tables(clauses, *, include_split=False, exclude_preferences=Fa
                     dining[: table.start()],
                 )
                 or re.match(
-                    r"\s*,?\s*(?:(?:if|where) (?:at all )?(?:possible|practical|feasible|space allows|it fits)|as a preference)\b(?=\s*(?:[,.;!?]|or\b|$))",
+                    rf"\s*,?\s*{NAMED_TABLE_PREFERENCE}(?=\s*(?:[,.;!?]|or\b|otherwise\b|$))",
                     dining[table.end() :],
                 )
             ):
@@ -762,7 +765,7 @@ def requirement_controls(
             if _allocation_count(preferred["count"]) <= 4:
                 continue
             alternative = re.match(
-                rf"\s*,?\s*{TABLE_OPTION}\s*,?\s*(?:or|otherwise)\s+",
+                rf"\s*,?\s*{NAMED_TABLE_PREFERENCE}\s*,?\s*(?:or|otherwise)\s+",
                 dining[preferred.end() :],
             )
             if alternative:
