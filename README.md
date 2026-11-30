@@ -17,10 +17,10 @@ ArchiMind turns a household brief into furnished floor plans you can compare, wa
 
 ## Quick start
 
-From the repository root, install Python 3.11+ and Node.js 20+ dependencies once:
+Use Python 3.11 or newer and Node.js 20 or newer. From the repository root, run:
 
 ```sh
-python3.11 -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ".[dev]" -r services/town/requirements.txt
 npm ci --prefix frontend/realistic_viewer
