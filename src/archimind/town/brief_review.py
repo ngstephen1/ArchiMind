@@ -336,7 +336,7 @@ def _affirmative_clauses(message):
     message = re.sub(
         r"\b(?:don['’]t|do not|never)\b[^.;!?\n]*,\s*or\b[^.;!?\n]*",
         "",
-        re.sub(r"[^\S\r\n]+", " ", _join_wrapped_qualifiers(message).lower()),
+        _join_wrapped_qualifiers(message).lower(),
     )
     # A counted table suggestion phrased as a question is exploratory.
     message = re.sub(
@@ -533,6 +533,7 @@ def _paired_room_allocations(clauses):
 def _dining_clauses(clauses, *, for_arrangement=False):
     for clause in _paired_room_allocations(clauses):
         for home in _home_meal_clauses(clause):
+            home = re.sub(r"[^\S\r\n]+", " ", home)
             if re.search(DINING_CONTEXT, home) and not OPTIONAL_STANDALONE.fullmatch(
                 home.strip()
             ):
