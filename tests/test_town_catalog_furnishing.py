@@ -303,3 +303,43 @@ def test_named_salon_capacity_gap_survives_unrelated_room_lock():
         "category": "dining for 6 at one table",
         "reason": "verified capacity is 4 at this table",
     }
+
+
+def test_saved_chair_move_preserves_split_seating_and_reports_named_table_gap(
+    monkeypatch,
+):
+    from uuid import uuid4
+
+    from archimind.town import agents, service
+
+    original = Brief(
+        width=15,
+        depth=16,
+        formal_salon=True,
+        service_layout=True,
+        compare_tradeoffs=True,
+        dining_seats=6,
+        split_dining=True,
+    )
+    previous = generate(original)[0]
+    moved = original.model_copy(update={"shift_bedroom_chair": True})
+    request = service.Request(
+        project=uuid4(),
+        id=uuid4(),
+        base=1,
+        brief=moved,
+        furnish_catalog=True,
+        message="Seat six people at one table in the kitchen.",
+    )
+    monkeypatch.setattr(service, "_interpret", lambda req, home: req.brief)
+    results = agents.coordinate(
+        request, previous, service.interpret, lambda *args: None
+    )
+    assert results
+    for home in results:
+        validate_home(home)
+        assert home["evidence"]["comparison"]["required_dining_seats"] == 6
+        assert (
+            home["evidence"]["furniture_catalog"]["missing_required"][0]["room"]
+            == "kitchen-dining"
+        )
