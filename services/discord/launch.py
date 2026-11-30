@@ -102,7 +102,14 @@ def main():
     try:
         gateway = subprocess.Popen(["openclaw", "gateway", "run"], env=gateway_env)
         slash = subprocess.Popen([sys.executable, "-m", "services.discord.slash"])
-        while all(p.poll() is None for p in (bridge, gateway, slash)):
+        while all(p.poll() is None for p in (bridge, gateway)):
+            if slash.poll() is not None:
+                # Keep ordinary chat available while the command client reconnects.
+                time.sleep(30)
+                if bridge.poll() is None and gateway.poll() is None:
+                    slash = subprocess.Popen(
+                        [sys.executable, "-m", "services.discord.slash"]
+                    )
             time.sleep(1)
         raise SystemExit(1)
     finally:

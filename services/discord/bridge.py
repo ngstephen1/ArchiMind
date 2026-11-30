@@ -181,6 +181,17 @@ def work(thread, actor, message, *, review_attachment=None):
                 return "Attach a room photo in this thread before requesting its inventory."
             if any(not 1.5 <= float(v) <= 15 for v in size.groups()):
                 return "Enter measured room sides between 1.5 and 15 m."
+        if review_attachment is not None:
+            digest, jpeg = read_attachment(review_attachment)
+            rows = [(jpeg, None, digest)]
+        with town.transaction() as q:
+            store.binding(q, thread, actor)
+            prior = q(
+                "SELECT response FROM discord_receipts WHERE message=? AND thread=?",
+                (msg, thread),
+            ).fetchone()
+            if prior:
+                return prior[0]
             day = int(time.time()) - 86400
             if (
                 q(
@@ -194,9 +205,6 @@ def work(thread, actor, message, *, review_attachment=None):
                 "INSERT INTO discord_usage VALUES(?,?)",
                 ("photo-review", int(time.time())),
             )
-        if review_attachment is not None:
-            digest, jpeg = read_attachment(review_attachment)
-            rows = [(jpeg, None, digest)]
         study = photo_layout.draft(
             {
                 "width": float(size[1]),
