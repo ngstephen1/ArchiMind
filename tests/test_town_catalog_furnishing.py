@@ -335,9 +335,23 @@ def test_saved_chair_move_preserves_split_seating_and_reports_named_table_gap(
     results = agents.coordinate(
         request, previous, service.interpret, lambda *args: None
     )
+
+    def chair_x(home):
+        bedroom = next(
+            room["design"]
+            for room in home["rooms"]
+            if room["design"]["room"]["id"] == "bedroom"
+        )
+        return next(
+            piece["x_m"]
+            for piece in bedroom["furniture"]
+            if piece["id"] == "desk-chair"
+        )
+
     assert results
     for home in results:
         validate_home(home)
+        assert abs(chair_x(home) - chair_x(previous)) >= 0.1
         assert home["evidence"]["comparison"]["required_dining_seats"] == 6
         assert (
             home["evidence"]["furniture_catalog"]["missing_required"][0]["room"]
