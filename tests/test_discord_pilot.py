@@ -79,3 +79,24 @@ def test_two_designers_keep_revisions_and_delivery_on_restart(tmp_path, monkeypa
         channels["thread1"]["approve1"]["content"]
         != channels["thread2"]["approve2"]["content"]
     )
+
+
+def test_saved_chair_proposal_and_measurement(tmp_path, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("TOWN_MODE", "local")
+    monkeypatch.setenv("TOWN_DB", str(tmp_path / "town"))
+    store.initialize()
+    code = store.browser_confirm(store.invite("private", "tester"), "owner")
+
+    def say(i, text):
+        return bridge.work("private", "tester", {"id": str(i), "content": text})
+
+    say(1, "confirm " + code)
+    say(2, "propose quiet study")
+    say(3, "approve")
+    assert "60 mm" in say(4, "Will the chair fit the desk?")
+    assert "300 mm" in say(5, "Move the bedroom desk chair 30 cm away from the desk")
+    assert "60 mm" in say(6, "Will the chair fit the desk?")
+    say(7, "approve")
+    response = say(8, "What changed when I moved the chair?")
+    assert "revision 2" in response and "300 mm" in response and "360 mm" in response

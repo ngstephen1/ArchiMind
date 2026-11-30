@@ -5,13 +5,14 @@ import json
 import logging
 import os
 import shutil
+import time
 import uuid
 from pathlib import Path
 
 from archimind.town import render_queue
 from archimind.town import service as town
 
-from .bridge import discord, send
+from .bridge import discord, process, send
 from .plan_image import draw_plan
 
 log = logging.getLogger(__name__)
@@ -164,14 +165,25 @@ def deliver(row):
         q("UPDATE discord_deliveries SET done=1 WHERE message=?", (message,))
 
 
-def tick():
+def tick(*, render_worker=False):
     with town.transaction() as q:
         rows = q(
-            "SELECT message,thread,project,revision,kind,anchor FROM discord_deliveries WHERE done=0 ORDER BY message LIMIT 12"
+            "SELECT message,thread,project,revision,kind,anchor FROM discord_deliveries WHERE done=0 "
+            + ("AND kind='hd' " if render_worker else "")
+            + "ORDER BY message LIMIT 12"
         ).fetchall()
     for row in rows:
         try:
-            deliver(row)
+            if (
+                row[4] == "hd"
+                and os.getenv("ARCHIMIND_RENDER_JOB")
+                and not render_worker
+            ):
+                from .render_worker import wake
+
+                wake(row[0])
+            else:
+                deliver(row)
         except ValueError as exc:
             with town.transaction() as q:
                 rec = q(
@@ -194,10 +206,44 @@ def tick():
             log.warning("Delivery pending (%s)", type(e).__name__)
 
 
+def recover_approvals():
+    """Recover a recent explicit approval missed while the gateway was reconnecting."""
+    cutoff = str((int(time.time() * 1000) - 15 * 60000 - 1420070400000) << 22)
+    with town.transaction() as q:
+        drafts = q(
+            "SELECT s.thread,s.actor,MAX(d.anchor) FROM discord_spaces s "
+            "JOIN discord_deliveries d ON d.thread=s.thread AND d.revision=s.base "
+            "WHERE s.proposed IS NOT NULL AND d.kind IN ('draft','job') "
+            "AND d.done=1 AND d.anchor>? GROUP BY s.thread,s.actor",
+            (cutoff,),
+        ).fetchall()
+    for thread, actor, anchor in drafts:
+        recent = discord("GET", f"/channels/{thread}/messages?limit=30")
+        latest = next((m for m in recent if m["author"]["id"] == actor), None)
+        if (
+            not latest
+            or latest["content"].strip().lower() != "approve"
+            or int(latest["id"]) <= int(anchor)
+        ):
+            continue
+        with town.transaction() as q:
+            seen = q(
+                "SELECT 1 FROM discord_receipts WHERE message=?", (latest["id"],)
+            ).fetchone()
+        if not seen:
+            process(
+                thread, latest["id"]
+            )  # independently rechecks the channel before saving
+
+
 async def loop():
+    last_check = 0.0
     while True:
         try:
             await asyncio.to_thread(tick)
+            if time.monotonic() - last_check > 60:
+                last_check = time.monotonic()
+                await asyncio.to_thread(recover_approvals)
         except Exception as e:
             log.warning("Delivery poll failed (%s)", type(e).__name__)
         await asyncio.sleep(8)

@@ -1,6 +1,7 @@
 """OpenClaw authenticates transport. Town owns accounts, geometry, and revisions."""
 
 import asyncio
+import base64
 import hmac
 import json
 import logging
@@ -17,7 +18,13 @@ from starlette.applications import Starlette
 from starlette.responses import HTMLResponse, JSONResponse
 from starlette.routing import Route
 
-from archimind.town import decision_review, dining_edit, study_edit
+from archimind.town import (
+    decision_review,
+    designer_chair,
+    dining_edit,
+    photo_layout,
+    study_edit,
+)
 from archimind.town import service as town
 from archimind.town.design import Brief, generate, interpret_offline, validate_home
 from archimind.town.room_photos import prepare_photo
@@ -85,7 +92,7 @@ def intake(message, project):
             "INSERT INTO discord_photos VALUES(?,?,?) ON CONFLICT(project,digest) DO NOTHING",
             (project, digest, jpeg),
         )
-    return "Saved your room photo privately as a design reference. What are the measured dimensions and which furniture must stay?"
+    return "Saved the room photo as a private reference. Which furniture must stay? To send up to three photos to OpenAI for a furniture inventory, type ‘review photos 3 x 4 m’ with your measured width and depth."
 
 
 def guest(actor, text):
@@ -121,6 +128,65 @@ def work(thread, actor, message):
     text = message.get("content", "").strip()
     # Town's existing live worker interprets free-form briefs outside the save transaction.
     folded = text.casefold()
+    chair_command = re.fullmatch(
+        r"(?:move|pull|slide) (?:the |this )?(?:bedroom )?(?:desk )?chair (?:back )?(?:30 ?cm|300 ?mm|0\.3 ?m) away from the desk[.!]?",
+        folded,
+    )
+    if folded.startswith("review photos"):
+        size = re.fullmatch(
+            r"review photos (\d+(?:\.\d+)?) ?(?:x|×) ?(\d+(?:\.\d+)?) ?m", folded
+        )
+        if not size:
+            return "To send up to three saved room photos to OpenAI for a furniture inventory, type ‘review photos 3 x 4 m’ using your measured width and depth."
+        with town.transaction() as q:
+            _, project, _ = store.binding(q, thread, actor)
+            rows = q(
+                "SELECT jpeg FROM discord_photos WHERE project=? ORDER BY digest LIMIT 3",
+                (project,),
+            ).fetchall()
+            prior = q(
+                "SELECT response FROM discord_receipts WHERE message=? AND thread=?",
+                (msg, thread),
+            ).fetchone()
+            if prior:
+                return prior[0]
+            if not rows:
+                return "Attach a room photo in this thread before requesting its inventory."
+            if any(not 1.5 <= float(v) <= 15 for v in size.groups()):
+                return "Enter measured room sides between 1.5 and 15 m."
+            day = int(time.time()) - 86400
+            if (
+                q(
+                    "SELECT COUNT(*) FROM discord_usage WHERE actor='photo-review' AND at>?",
+                    (day,),
+                ).fetchone()[0]
+                >= 3
+            ):
+                return "The daily photo review allowance is used. Your photos remain available."
+            q(
+                "INSERT INTO discord_usage VALUES(?,?)",
+                ("photo-review", int(time.time())),
+            )
+        study = photo_layout.draft(
+            {
+                "width": float(size[1]),
+                "depth": float(size[2]),
+                "consent": True,
+                "photos": [base64.b64encode(bytes(row[0])).decode() for row in rows],
+            }
+        )
+        items = ", ".join(
+            f"{item['label']} (photo {item['photo']})" for item in study["furniture"]
+        )
+        answer = f"Photo inventory for your {size[1]} × {size[2]} m room: {items or 'no identifiable pieces'}. {study['uncertainty']} Confirm dimensions of pieces you want to keep."[
+            :1800
+        ]
+        with town.transaction() as q:
+            q(
+                "INSERT INTO discord_receipts VALUES(?,?,?) ON CONFLICT(message) DO NOTHING",
+                (msg, thread, answer),
+            )
+        return answer
     if not message.get("attachments") and (
         "?" in text or folded.startswith(("why ", "explain ", "measure "))
     ):
@@ -158,6 +224,7 @@ def work(thread, actor, message):
         not message.get("attachments")
         and folded
         not in {"approve", "render", "render hd", "full-quality render", "help"}
+        and not chair_command
         and not folded.startswith(("confirm ", "seat ", "move the study ", "propose "))
     ):
         with town.transaction() as q:
@@ -202,11 +269,13 @@ def work(thread, actor, message):
                 if not head:
                     raise town.Problem("Approve a design first.")
                 other = q(
-                    "SELECT message FROM discord_deliveries WHERE project=? AND revision=? AND kind='hd' AND done=0",
+                    "SELECT message FROM discord_deliveries WHERE project=? AND revision=? AND kind='hd' AND done>=0",
                     (project, head),
                 ).fetchone()
                 if other:
-                    answer = f"Revision {head} is already queued."
+                    answer = (
+                        f"Revision {head} already has a render request in this thread."
+                    )
                 else:
                     if (
                         q(
@@ -217,13 +286,34 @@ def work(thread, actor, message):
                         raise town.Problem(
                             "The render queue is full. Your design is saved.", 429
                         )
+                    since = str(
+                        (int(time.time() * 1000) - 30 * 86400000 - 1420070400000) << 22
+                    )
+                    if (
+                        q(
+                            "SELECT count(*) FROM discord_deliveries WHERE kind='hd' AND message>=?",
+                            (since,),
+                        ).fetchone()[0]
+                        >= 12
+                    ):
+                        raise town.Problem(
+                            "The pilot has used its twelve full renders for this 30-day period.",
+                            429,
+                        )
                     store.queue(q, msg, thread, project, head, "hd")
                     answer = f"Requested a full-quality render of revision {head}."
-            elif text.lower().startswith("propose ") or re.match(
-                r"^(seat|move) ", text, re.I
+            elif (
+                chair_command
+                or text.lower().startswith("propose ")
+                or re.match(r"^(seat|move) ", text, re.I)
             ):
                 brief = text[8:].strip() if folded.startswith("propose ") else text
-                if saved and re.match(r"^(seat|move the study)", brief, re.I):
+                if chair_command:
+                    proposed = designer_chair.chair_pullout(
+                        q, owner, project, {"base": head}, apply=False
+                    )["home"]
+                    description = "Pulled the bedroom desk chair 300 mm away from the Belaya desk in the proposed layout."
+                elif saved and re.match(r"^(seat|move the study)", brief, re.I):
                     edit = (
                         study_edit.edit
                         if "study" in brief.lower()

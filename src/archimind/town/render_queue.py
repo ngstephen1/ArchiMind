@@ -308,21 +308,23 @@ def _run(key, snapshot, blender, stage, directory):
                     or shutil.which("chromium")
                     or "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
                 )
-                command(
-                    "Printing the client book",
-                    [
+                printer = os.getenv("TOWN_PDF_PRINTER")
+                page = board / "index.html"
+                pdf = out / "Client-Book.pdf"
+                if printer:
+                    print_args = [printer, "--optimize-images", str(page), str(pdf)]
+                else:
+                    print_args = [
                         chrome,
                         "--headless",
                         "--disable-gpu",
                         "--disable-extensions",
                         "--no-pdf-header-footer",
                         f"--user-data-dir={work / 'chrome'}",
-                        f"--print-to-pdf={out / 'Client-Book.pdf'}",
-                        (board / "index.html").as_uri(),
-                    ],
-                    trace,
-                    180,
-                )
+                        f"--print-to-pdf={pdf}",
+                        page.as_uri(),
+                    ]
+                command("Printing the client book", print_args, trace, 180)
             files = {
                 name: _file_hash(out / name)
                 for name in ASSETS[stage]
