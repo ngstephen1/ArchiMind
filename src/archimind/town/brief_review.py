@@ -754,6 +754,22 @@ def requirement_controls(
     dining = _normalize_table_ends(
         ". ".join(DINING_RANGE.sub(" ", clause) for clause in dining_clauses)
     )
+    totals = set()
+    if preview_catalog_gaps:
+        # Count the accepted named fallback when the first choice exceeds a
+        # modeled table's four seats. Preserve separately stated requirements.
+        for preferred in reversed(list(NAMED_SINGLE_TABLE.finditer(dining))):
+            if _allocation_count(preferred["count"]) <= 4:
+                continue
+            alternative = re.match(
+                rf"\s*,?\s*{TABLE_OPTION}\s*,?\s*(?:or|otherwise)\s+",
+                dining[preferred.end() :],
+            )
+            if alternative:
+                start = preferred.end() + alternative.end()
+                if fallback := NAMED_SINGLE_TABLE.match(dining, start):
+                    totals.add(_allocation_count(fallback["count"]))
+                    dining = dining[: preferred.start()] + dining[start:]
     program, _ = salon_choice(message)
     saved_salon = any(
         part["design"]["room"]["id"] == "salon"
@@ -761,7 +777,6 @@ def requirement_controls(
     )
     salon = brief.formal_salon or saved_salon or program is True
     services = brief.service_layout or bool((previous or {}).get("service_layout"))
-    totals = set()
     questions = []
     ranges = (
         span
