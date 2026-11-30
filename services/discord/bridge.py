@@ -135,6 +135,20 @@ def guest(actor, text):
     )
 
 
+PHOTO_LIMIT = "The daily photo review allowance is used. Your photos remain available."
+
+
+def photo_quota_used(q):
+    day = int(time.time()) - 86400
+    return (
+        q(
+            "SELECT COUNT(*) FROM discord_usage WHERE actor='photo-review' AND at>?",
+            (day,),
+        ).fetchone()[0]
+        >= 3
+    )
+
+
 def work(thread, actor, message, *, review_attachment=None):
     msg = message["id"]
     brief_text = message.get("content", "").strip()
@@ -163,6 +177,8 @@ def work(thread, actor, message, *, review_attachment=None):
             ).fetchone()
             if prior:
                 return prior[0]
+            if photo_quota_used(q):
+                return PHOTO_LIMIT
             if review_attachment is None:
                 rows = q(
                     "SELECT p.jpeg,s.message,p.digest FROM discord_photos p LEFT JOIN discord_photo_sources s ON s.project=p.project AND s.digest=p.digest WHERE p.project=?",
@@ -192,15 +208,8 @@ def work(thread, actor, message, *, review_attachment=None):
             ).fetchone()
             if prior:
                 return prior[0]
-            day = int(time.time()) - 86400
-            if (
-                q(
-                    "SELECT COUNT(*) FROM discord_usage WHERE actor='photo-review' AND at>?",
-                    (day,),
-                ).fetchone()[0]
-                >= 3
-            ):
-                return "The daily photo review allowance is used. Your photos remain available."
+            if photo_quota_used(q):
+                return PHOTO_LIMIT
             q(
                 "INSERT INTO discord_usage VALUES(?,?)",
                 ("photo-review", int(time.time())),
