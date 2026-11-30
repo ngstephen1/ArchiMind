@@ -10,7 +10,7 @@ ArchiMind turns a household brief into furnished floor plans you can compare, wa
 
 ## Try a design
 
-- **Compare two homes.** In Town, choose **Design a home**. Describe the household, rooms and priorities. Inspect the agent results and measured trade-offs, then apply a layout.
+- **Compare two homes.** In local Town, or after signing in to hosted Town, choose **Design a home**. Describe the household, rooms and priorities. Inspect the agent results and measured trade-offs, then apply a layout.
 - **Change a saved home.** Select the bedroom chair and ask to move it 30 cm away from the desk. Preview the move, save it and compare both revisions from the same camera. Catalog furnishing checks placement and flags required items without a verified fit. [House editor](docs/data/milestone7/README.md) · [Catalog furnishing](docs/developer/TOWN_FURNISHING.md)
 - **Work from a photo.** In a linked private Discord thread, use `/archimind photo` with measured room dimensions to identify visible furniture. Review a proposed edit, approve it and request a render. [Discord commands and account linking](services/discord/README.md)
 - **Present the result.** Open the six-room Studio House for room views, the material and furniture schedules, and a revision-specific client book. Field measurements are still needed to confirm physical fit. [Studio House guide](docs/developer/STUDIO_HOME.md)
@@ -29,7 +29,7 @@ npm ci --prefix frontend/realistic_viewer
 | Experience | Run from the repository root |
 | --- | --- |
 | [Town](http://127.0.0.1:8790) and [home editor](http://127.0.0.1:8791) | `.venv/bin/python scripts/run_town.py` |
-| [Room planner and offline 3D Studio](http://127.0.0.1:8501/?workspace=studio) | `.venv/bin/python -m streamlit run app.py --server.port 8501` |
+| [Room planner](http://127.0.0.1:8501) and [offline 3D Studio](http://127.0.0.1:8501/?workspace=studio) | `.venv/bin/python -m streamlit run app.py --server.port 8501` |
 | [Bedroom Chat](http://127.0.0.1:8502) | `.venv/bin/python scripts/run_chat.py --port 8502` |
 | [Live 3D Studio](http://127.0.0.1:8503/?workspace=studio) | `.venv/bin/python scripts/run_studio.py --port 8503` |
 

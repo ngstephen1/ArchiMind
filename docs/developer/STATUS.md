@@ -1,5 +1,9 @@
 # Project status
 
+## November 30 release check
+
+Hosted Town passed its two-account acceptance check for live generation, saved revisions and account isolation. The original quality sprint stands at 15 of 19 issues closed. The remaining sequence is owner rehearsal, freeze, public handoff verification and tracker closure. The residential study separately needs a dated current-bedroom survey before its modeled details can be checked on site. [Hosted acceptance](https://github.com/ngstephen1/ArchiMind/issues/66) · [Quality sprint](https://github.com/ngstephen1/ArchiMind/issues/54) · [Field survey](https://github.com/ngstephen1/ArchiMind/issues/92)
+
 ## November 28 Town home editor
 
 A saved Town home now supports edits to loose furniture, shared gallery partitions and finishes. The client can reopen adjacent revisions at a bookmarked room camera, compare them with a wipe, and render that camera locally in Blender. The local photo importer connects two to four rectangular rooms with user-confirmed dimensions and matched thresholds. The intake rehearsal used synthetic source photos.
@@ -16,7 +20,7 @@ The film replays all 35 recorded agent events. The edit was repeated on a copy a
 
 The [73-second captioned walkthrough](https://github.com/ngstephen1/ArchiMind/releases/tag/town-photo-studio-demo-2026-11-28) was captured from `35d5ecc`. The new local project saved a 300 mm chair movement between revisions 1 and 2. The recorded photographic redesign and the earlier agent run each have their own source. A clean download matched the published video checksum and decoded all 1,825 frames. [Goal and issue tracker](https://github.com/ngstephen1/ArchiMind/issues/119)
 
-The [current-bedroom field sheets](../handovers/current-bedroom/Bedroom-Field-Visit-Sheets.pdf) are ready for an observer to record the shell, openings, desk underside and chair clearances. The surveyed-room work still needs a dated visit. The public Town site currently serves a static tour. [Survey intake #92](https://github.com/ngstephen1/ArchiMind/issues/92) · [Hosted configuration check](https://github.com/ngstephen1/ArchiMind/issues/66#issuecomment-7235267388)
+The [current-bedroom field sheets](../handovers/current-bedroom/Bedroom-Field-Visit-Sheets.pdf) are ready for an observer to record the shell, openings, desk underside and chair clearances. The surveyed-room work still needs a dated visit. At the November 28 check, public Town served a static tour. [Survey intake #92](https://github.com/ngstephen1/ArchiMind/issues/92) · [Hosted configuration check](https://github.com/ngstephen1/ArchiMind/issues/66#issuecomment-7235267388)
 
 The delegated decision approved both demo films and held the November 30 designer release. A clean download verified all 32 entries in the separate November 24 home’s handoff. Its revision 2 presentation now opens the matching package after GitHub sign-in. The original two-owner rehearsal and release freeze remain tracked. [Release decision](https://github.com/ngstephen1/ArchiMind/issues/71#issuecomment-7235896626) · [Rehearsal and package access](https://github.com/ngstephen1/ArchiMind/issues/70#issuecomment-7235754337)
 
