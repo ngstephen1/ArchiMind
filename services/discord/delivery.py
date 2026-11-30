@@ -7,6 +7,7 @@ import os
 import shutil
 import time
 import uuid
+from datetime import datetime
 from pathlib import Path
 
 import httpx
@@ -163,16 +164,34 @@ def deliver(row):
         "allowed_mentions": {"parse": []},
         "attachments": [{"id": i, "filename": f[0]} for i, f in enumerate(files)],
     }
+    posted = None
     if not files:
         discord("PATCH", f"/channels/{thread}/messages/{anchor}", json=payload)
     else:
-        discord(
+        posted = discord(
             "PATCH",
             f"/channels/{thread}/messages/{anchor}",
             data={"payload_json": json.dumps(payload)},
             files={f"files[{i}]": f for i, f in enumerate(files)},
         )
     with town.transaction() as q:
+        if (
+            kind in {"job", "draft"}
+            and files
+            and posted
+            and posted.get("edited_timestamp")
+        ):
+            observed = datetime.fromisoformat(
+                posted["edited_timestamp"].replace("Z", "+00:00")
+            )
+            # Ignore approvals from the millisecond containing the upload itself.
+            after_id = str(
+                ((int(observed.timestamp() * 1000) + 1 - 1420070400000) << 22) - 1
+            )
+            q(
+                "INSERT INTO discord_shown VALUES(?,?) ON CONFLICT(message) DO UPDATE SET after_id=excluded.after_id",
+                (message, after_id),
+            )
         q("UPDATE discord_deliveries SET done=1 WHERE message=?", (message,))
 
 
@@ -252,7 +271,19 @@ def recover_approvals():
             "AND d.done=1 AND d.anchor IS NOT NULL GROUP BY s.thread,s.actor",
         ).fetchall()
     for thread, actor, anchor in drafts:
-        recent = discord("GET", f"/channels/{thread}/messages?limit=30")
+        try:
+            recent = discord("GET", f"/channels/{thread}/messages?limit=30")
+        except httpx.HTTPStatusError as exc:
+            if (
+                exc.response.status_code == 404
+                and exc.response.json().get("code") == 10003
+            ):
+                with town.transaction() as q:
+                    q(
+                        "UPDATE discord_spaces SET proposed=NULL WHERE thread=?",
+                        (thread,),
+                    )
+            continue
         latest = next((m for m in recent if m["author"]["id"] == actor), None)
         if (
             not latest
@@ -266,9 +297,10 @@ def recover_approvals():
                 "SELECT 1 FROM discord_receipts WHERE message=?", (latest["id"],)
             ).fetchone()
         if not seen:
-            process(
-                thread, latest["id"]
-            )  # independently rechecks the channel before saving
+            try:
+                process(thread, latest["id"])
+            except town.Problem:
+                continue  # Pending, superseded or earlier than the actual upload.
 
 
 async def loop():

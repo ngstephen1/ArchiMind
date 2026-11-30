@@ -9,6 +9,7 @@ import uuid
 from archimind.town import service as town
 
 SCHEMA = [
+    "CREATE TABLE IF NOT EXISTS discord_shown (message TEXT PRIMARY KEY, after_id TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS discord_render_attempts (message TEXT PRIMARY KEY, attempts INTEGER NOT NULL)",
     "CREATE TABLE IF NOT EXISTS discord_render_wake (message TEXT PRIMARY KEY, retry_at BIGINT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS discord_drafts (message TEXT PRIMARY KEY, home TEXT NOT NULL)",
@@ -119,7 +120,7 @@ def approve(q, thread, actor, message):
     if not row[1] or row[0] != head:
         raise town.Problem("Ask for a new proposal for the current revision.", 409)
     latest = q(
-        "SELECT done,anchor FROM discord_deliveries WHERE thread=? AND revision=? AND kind IN ('job','draft') ORDER BY length(message) DESC,message DESC LIMIT 1",
+        "SELECT d.done,COALESCE(s.after_id,d.anchor) FROM discord_deliveries d LEFT JOIN discord_shown s ON s.message=d.message WHERE d.thread=? AND d.revision=? AND d.kind IN ('job','draft') ORDER BY length(d.message) DESC,d.message DESC LIMIT 1",
         (thread, head),
     ).fetchone()
     if not latest or latest[0] != 1 or not latest[1] or int(message) <= int(latest[1]):

@@ -203,3 +203,33 @@ def test_older_draft_cannot_replace_newer_request(tmp_path, monkeypatch):
 def test_guest_chat_offline(monkeypatch):
     monkeypatch.delenv("ARCHIMIND_ENABLE_OPENAI_STUDIO", raising=False)
     assert "disabled" in bridge.guest("visitor", "Which chair fits?")
+
+
+def test_outbox_failure_rolls_back_live_job(tmp_path, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    for key, value in {
+        "TOWN_MODE": "local",
+        "TOWN_DB": str(tmp_path / "db"),
+        "OPENAI_API_KEY": "unused",
+        "ARCHIMIND_ENABLE_OPENAI_STUDIO": "1",
+        "TOWN_DAILY_MODEL_CALLS": "9",
+        "TOWN_DAILY_MICROUSD": "900000",
+        "TOWN_CALL_RESERVE_MICROUSD": "100000",
+    }.items():
+        monkeypatch.setenv(key, value)
+    store.initialize()
+    code = store.browser_confirm(store.invite("thread", "actor"), "owner")
+    bridge.work("thread", "actor", {"id": "1", "content": "confirm " + code})
+
+    def fail(*args):
+        raise RuntimeError("test delivery interruption")
+
+    monkeypatch.setattr(store, "queue", fail)
+    with pytest.raises(RuntimeError, match="delivery interruption"):
+        bridge.work(
+            "thread",
+            "actor",
+            {"id": "2", "content": "Will you design a home for four?"},
+        )
+    with town.transaction() as q:
+        assert q("SELECT count(*) FROM jobs").fetchone()[0] == 0
