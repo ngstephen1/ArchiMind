@@ -50,7 +50,12 @@ def main():
         "commands": {"native": False, "nativeSkills": False, "text": False},
         "plugins": {
             "allow": ["discord", "archimind-discord"],
-            "entries": {"archimind-discord": {"enabled": True, "hooks": {"allowConversationAccess": True}}},
+            "entries": {
+                "archimind-discord": {
+                    "enabled": True,
+                    "hooks": {"allowConversationAccess": True},
+                }
+            },
             "load": {"paths": [plugin, os.environ["ARCHIMIND_DISCORD_PLUGIN"]]},
         },
         "agents": {"defaults": {"workspace": str(state / "workspace")}},

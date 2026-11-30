@@ -17,7 +17,7 @@ from starlette.applications import Starlette
 from starlette.responses import HTMLResponse, JSONResponse
 from starlette.routing import Route
 
-from archimind.town import dining_edit, study_edit
+from archimind.town import decision_review, dining_edit, study_edit
 from archimind.town import service as town
 from archimind.town.design import Brief, generate, interpret_offline, validate_home
 from archimind.town.room_photos import prepare_photo
@@ -121,6 +121,39 @@ def work(thread, actor, message):
     text = message.get("content", "").strip()
     # Town's existing live worker interprets free-form briefs outside the save transaction.
     folded = text.casefold()
+    if not message.get("attachments") and (
+        "?" in text or folded.startswith(("why ", "explain ", "measure "))
+    ):
+        with town.transaction() as q:
+            _, project, head = store.binding(q, thread, actor)
+            if not head:
+                return "Approve a design first so I can measure the selected revision."
+            home = town.revision(q, project, head)
+            prev = town.revision(q, project, head - 1) if head > 1 else None
+        facts = decision_review.evidence(home, head, prev)
+        answer = [f"Saved revision {head}."]
+        gap = facts["bedroom_footprints"]
+        if gap and ("chair" in folded or "desk" in folded):
+            answer.append(
+                f"The modeled footprint gap between {gap['chair_id']} and {gap['desk_id']} is {round(1000 * gap['footprint_gap_m'])} mm. Chair fit also needs the desk's clear underside height and width."
+            )
+        if "window" in folded or "daylight" in folded:
+            for name, distance in facts.get(
+                "bedroom_desk_to_window_centers_m", {}
+            ).items():
+                answer.append(
+                    f"The Belaya desk center is {distance:g} m from {name}'s center in plan. Screen glare needs an on-site check."
+                )
+        if "changed" in folded or "move" in folded:
+            if "chair_displacement_m" in facts:
+                answer.append(
+                    f"The bedroom chair moved {round(1000 * facts['chair_displacement_m'])} mm since revision {head - 1}."
+                )
+        if len(answer) == 1:
+            answer.append(
+                "I can check bedroom chair-to-desk spacing, the desk-to-window distance, or the last chair move. Which measurement would help?"
+            )
+        return " ".join(answer)
     if (
         not message.get("attachments")
         and folded
