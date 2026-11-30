@@ -1,3 +1,4 @@
+import { FURNITURE_PROFILE, bedroomNativeSlots, desktopAccents } from "./furniture_detail.js";
 import {finishColors} from "./finish_chat.js";
 import { editable, savedFurnitureParts, coffeeTables } from "./saved_pieces.js";
 import { GroundedSkybox } from "three/addons/objects/GroundedSkybox.js";
@@ -524,7 +525,8 @@ export function createTown(canvas, status, action) {
       ready.push(dressing.ready);
       if (Array.isArray(part.style.bindings)) {
         const furniture = dressFurniture({
-          bindings: part.style.bindings.filter((b) => b.furniture_id !== "belaya"),
+          bindings: part.style.bindings.filter((b) => b.furniture_id !== "belaya" &&
+            !(home.furniture_profile === FURNITURE_PROFILE && part.finish_overrides?.objects?.[b.furniture_id])),
           furniture: part.design.furniture,
           pack,
           objects: roomFurniture.get(part.design.room.id) || new Map(),
@@ -805,7 +807,33 @@ export function createTown(canvas, status, action) {
     sweepInput = null;
   const roomFurniture = new Map();
   const surfaces = bedroomSurfaces(renderer, mats);
+  const detailMaterials = new Map();
+  function detailedMaterial(finish, override) {
+    const key = finish + "/" + (override || "");
+    if (detailMaterials.has(key)) return detailMaterials.get(key);
+    const material = new T.MeshStandardMaterial({
+      color: override || studioFinishes[finish] || "#a8adab",
+      roughness: ({brass: .25, steel: .31, marble: .34, glass: .17,
+        oak: .58, walnut: .62})[finish] ?? .86,
+      metalness: finish === "brass" ? .76 : finish === "steel" ? .64 : 0,
+    });
+    detailMaterials.set(key, material);
+    mats.set("detail/" + key, material);
+    surfaces.ready.then(() => {
+      if (finish === "oak" || finish === "walnut") {
+        material.map = surfaces.veneer.map;
+        if (!override) material.color.set(finish === "oak" ? "#dfc1a0" : "#9e795d");
+      }
+      if (["wool", "moss", "paper", "clay"].includes(finish)) {
+        material.normalMap = surfaces.fabric.normalMap;
+        material.normalScale.set(.28, .28);
+      }
+      material.needsUpdate = true;
+    });
+    return material;
+  }
   function load(h, keepPosition = false) {
+    const detailed = h.furniture_profile === FURNITURE_PROFILE;
     if (!keepPosition) walkView();
     generation++;
     const epoch = generation;
@@ -1042,15 +1070,25 @@ export function createTown(canvas, status, action) {
       );
       }
       for (const detail of group.children.slice(windowStart)) detail.userData.aboveCut = true;
-      function studioPiece(p) {
+      function studioPiece(p, detailed = false, override) {
         const [w,d,h]=p.wdh,[x,y,z]=p.xyz;
         const rounded=p.shape==="sphere" || p.shape==="cylinder";
         const geom=p.shape==="sphere"?new T.SphereGeometry(.5,20,12):p.shape==="cylinder"?new T.CylinderGeometry(.5,.5,1,24):new RoundedBoxGeometry(w,h,d,2,p.radius);
-        const obj=mesh(group,geom,studioFinishes[p.finish],x,z,-y);
+        const obj=mesh(group,geom,studioFinishes[p.finish] || "#a8adab",x,z,-y);
+        if (detailed) {
+          obj.material = detailedMaterial(p.finish, override);
+          if (!rounded && ["oak", "walnut", "wool", "moss", "paper", "clay"].includes(p.finish)) {
+            const original = obj.geometry;
+            const period = p.finish === "oak" || p.finish === "walnut" ? [1.8, .56] : [.30, .30];
+            scaledUV(obj, period);
+            original.dispose();
+          }
+        }
         if(rounded)obj.scale.set(w,h,d);
         return obj;
       }
-      salonDetails(part).forEach(studioPiece);
+      salonDetails(part).forEach(piece => studioPiece(piece));
+      if (detailed) desktopAccents(part).forEach(piece => studioPiece(piece, true));
       const tagged = new Map();
       roomFurniture.set(part.design.room.id, tagged);
       for (const f of part.design.furniture) {
@@ -1063,7 +1101,8 @@ export function createTown(canvas, status, action) {
         indoor.push([ox + f.x_m, -oy - f.y_m - d, ox + f.x_m + w, -oy - f.y_m]);
         const usesStudioFurniture = h.rooms.some(p => p.design.room.id === "salon") ||
           (h.service_layout && f.id === "breakfast-suite");
-        const pieces = savedFurnitureParts(part,f,r.id !== "bedroom" && usesStudioFurniture);
+        const pieces = savedFurnitureParts(part,f,r.id !== "bedroom" && usesStudioFurniture,
+          detailed && (r.id !== "bedroom" || !bedroomNativeSlots.has(f.id)));
         const pick = item => ({...item,room:r.id});
         const allowed = editable(part,f);
         const coffee = f.id === "salon-suite" ? coffeeTables(part,f) : [];
@@ -1076,12 +1115,13 @@ export function createTown(canvas, status, action) {
               indoor.push([fx+a,-fy-d,fx+c,-fy-b]);
           }
           for(const p of pieces) {
-            const obj=studioPiece(p);
             const item=p.selectedPiece || (p.coffeeComponent ? coffee[0] : (allowed ? f : null));
-            if(item) obj.userData.furniturePick=pick(item);
             const color=finishColors[finishes[item?.id] || finishes[f.id]];
-            if(color) obj.material=mat(color);
+            const obj=studioPiece(p, detailed, color);
+            if(item) obj.userData.furniturePick=pick(item);
+            if(color && !detailed) obj.material=mat(color);
           }
+          if (detailed) tagged.set(f.id, group.children.slice(before));
           for(const table of coffee) indoor.push([ox+table.x_m,-oy-table.y_m-table.depth_m,ox+table.x_m+table.width_m,-oy-table.y_m]);
           continue;
         }

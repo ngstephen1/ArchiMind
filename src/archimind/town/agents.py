@@ -15,7 +15,7 @@ from archimind.datasets.search import (
 from archimind.studio.contracts import StudioError
 from archimind.style_packs import LEGACY_PALETTE_TO_STYLE, all_packs, load_pack
 
-from . import design_review
+from . import design_review, furnishing
 from .design import (
     PROGRAM,
     apply_style,
@@ -160,10 +160,11 @@ def coordinate(req, previous, interpret, emit):
         def progress(kind, artifact):
             emit("C", "running", kind, artifact)
             if kind == "Furnished candidate":
+                snapshot = copy.deepcopy(artifact)
 
                 def critique():
-                    validate_home(artifact)
-                    return {"candidate": artifact["id"], **artifact["evidence"]}
+                    validate_home(snapshot)
+                    return {"candidate": snapshot["id"], **snapshot["evidence"]}
 
                 checks.append(
                     pool.submit(
@@ -196,6 +197,13 @@ def coordinate(req, previous, interpret, emit):
                 or any(p["design"]["room"]["id"] == "salon" for p in previous["rooms"])
             )
         )
+        use_catalog = getattr(req, "furnish_catalog", False)
+        required_furniture = [*getattr(req, "required_furniture", ())]
+        if use_catalog:
+            required_furniture.extend(furnishing.prompt_furniture_targets(req.message))
+        missing_dining = (
+            furnishing.dining_gap(brief, previous, req.message) if use_catalog else None
+        )
         if style_only:
             home = copy.deepcopy(previous)
             apply_style(home, brief.style)
@@ -205,8 +213,33 @@ def coordinate(req, previous, interpret, emit):
             emit("C", "skipped", "Style edit preserves geometry", {})
             homes = [home]
         else:
-            homes = generate(brief, previous, on_progress=progress)
+            draft_brief = (
+                brief.model_copy(update={"dining_seats": 0})
+                if missing_dining
+                and not (brief.shift_bedroom_chair or brief.closer_study_desk)
+                else brief
+            )
+            homes = generate(draft_brief, previous, on_progress=progress)
             emit("C", "completed", "Furnishing complete", {"candidates": len(homes)})
+        if use_catalog or required_furniture:
+            for home in homes:
+                furnishing.furnish_draft(
+                    home,
+                    brief,
+                    required_furniture,
+                    optional=not (
+                        style_only
+                        or brief.shift_bedroom_chair
+                        or brief.closer_study_desk
+                    ),
+                    missing_dining=missing_dining,
+                )
+            emit(
+                "B",
+                "completed",
+                "Fit verified catalog furniture",
+                {"proposals": [h["evidence"]["furniture_catalog"] for h in homes]},
+            )
         for h in homes:
             rooms = {p["design"]["room"]["id"]: p["design"]["room"] for p in h["rooms"]}
             if "salon" not in rooms:
