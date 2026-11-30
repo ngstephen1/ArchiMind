@@ -12,6 +12,7 @@ from pathlib import Path
 from archimind.town import render_queue
 from archimind.town import service as town
 
+from .book_attachment import LIMIT, attachment
 from .bridge import discord, process, send
 from .plan_image import draw_plan
 
@@ -131,7 +132,10 @@ def deliver(row):
                 return
         for name in ["bedroom-desk.png", "Client-Book.pdf"]:
             f = render_queue.asset(snapshot, Path(blender), "hd", name)
-            if f.stat().st_size > 9 * 1024 * 1024:
+            if name.endswith(".pdf"):
+                files.append((name, attachment(f)))
+                continue
+            if f.stat().st_size > LIMIT:
                 raise ValueError(
                     "This render exceeds the pilot Discord attachment limit."
                 )

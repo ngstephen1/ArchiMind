@@ -14,6 +14,7 @@ COPY --from=claw /opt/claw /opt/claw
 RUN apt-get update && apt-get install -y --no-install-recommends libx11-6 libxrender1 libxi6 libxfixes3 libxkbcommon0 libsm6 libxxf86vm1 libxrandr2 libgl1 libegl1 libgomp1 weasyprint fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
 COPY --from=renderer /opt/blender /opt/blender
 RUN /opt/blender/blender -b --factory-startup --python-expr "import bpy, numpy; assert bpy.app.build_options.cycles"
+RUN apt-get update && apt-get install -y --no-install-recommends ghostscript && rm -rf /var/lib/apt/lists/*
 COPY src/archimind/ src/archimind/
 COPY scripts/ scripts/
 COPY frontend/realistic_viewer/ frontend/realistic_viewer/
