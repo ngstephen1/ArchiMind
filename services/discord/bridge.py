@@ -149,9 +149,13 @@ def work(thread, actor, message):
         with town.transaction() as q:
             _, project, _ = store.binding(q, thread, actor)
             rows = q(
-                "SELECT p.jpeg,s.message,p.digest FROM discord_photos p LEFT JOIN discord_photo_sources s ON s.project=p.project AND s.digest=p.digest WHERE p.project=? ORDER BY CASE WHEN s.message IS NULL THEN 0 ELSE 1 END, length(s.message),s.message,p.digest LIMIT 3",
+                "SELECT p.jpeg,s.message,p.digest FROM discord_photos p LEFT JOIN discord_photo_sources s ON s.project=p.project AND s.digest=p.digest WHERE p.project=?",
                 (project,),
             ).fetchall()
+            rows = sorted(
+                rows,
+                key=lambda row: (int(row[1].split("/")[-1]) if row[1] else 0, row[2]),
+            )[:3]
             prior = q(
                 "SELECT response FROM discord_receipts WHERE message=? AND thread=?",
                 (msg, thread),
@@ -217,7 +221,9 @@ def work(thread, actor, message):
             "what did",
             "does ",
             "is ",
-            "will ",
+            "will the ",
+            "will my ",
+            "will this ",
         )
     )
     if (
@@ -255,12 +261,24 @@ def work(thread, actor, message):
                 "I can check bedroom chair-to-desk spacing, the desk-to-window distance, or the last chair move. Which measurement would help?"
             )
         return " ".join(answer)
+    study_move = folded.removeprefix("propose ").startswith(
+        (
+            "move the study folio table and chair together",
+            "move the study table and chair together",
+        )
+    )
+    broad_study_move = (
+        folded.removeprefix("propose ").startswith("move the study ") and not study_move
+    )
     if (
         not message.get("attachments")
         and folded
         not in {"approve", "render", "render hd", "full-quality render", "help"}
         and not chair_command
-        and not folded.startswith(("confirm ", "seat ", "move the study ", "propose "))
+        and not study_move
+        and (
+            broad_study_move or not folded.startswith(("confirm ", "seat ", "propose "))
+        )
     ):
         with town.transaction() as q:
             owner, project, head = store.binding(q, thread, actor)
@@ -278,8 +296,8 @@ def work(thread, actor, message):
             live=True,
             agent_team=True,
         )
-        town.enqueue(owner, req)
         with town.transaction() as q:
+            town.enqueue(owner, req, existing_transaction=q)
             if (
                 not store.newer_proposal(q, thread, msg)
                 and not q(
@@ -413,15 +431,19 @@ def process(channel, msg):
         return work(channel, actor, m)
     if m.get("attachments"):
         return "Please type ‘link Town’, then share your photo in the linked private thread."
-    if m.get("content", "").strip().lower() in {"link town", "start design"}:
+    if m.get("content", "").strip().lower() in {
+        "link town",
+        "start design",
+        "restart link",
+    }:
         with town.transaction() as q:
             now = int(time.time())
             pending = q(
                 "SELECT thread,challenge FROM discord_spaces WHERE actor=? AND owner IS NULL AND expires>? ORDER BY expires DESC LIMIT 1",
                 (actor, now),
             ).fetchone()
-            if pending and pending[1]:
-                return f"Continue linking Town in your private thread: <#{pending[0]}>."
+            if pending and m["content"].strip().lower() != "restart link":
+                return f"Continue in <#{pending[0]}>. If you lost the confirmation, type ‘restart link’ here for a fresh link."
             key = "link:" + actor
             if (
                 q(

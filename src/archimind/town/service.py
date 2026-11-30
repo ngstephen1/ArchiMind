@@ -6,7 +6,7 @@ import re
 import sqlite3
 import time
 import uuid
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import UTC, datetime
 from typing import Literal
 
@@ -181,9 +181,13 @@ def model_calls_used(q, day):
     return jobs + reviews
 
 
-def enqueue(owner, req):
+def enqueue(owner, req, *, existing_transaction=None):
     p, j = str(req.project), str(req.id)
-    with transaction() as q:
+    with (
+        nullcontext(existing_transaction)
+        if existing_transaction is not None
+        else transaction()
+    ) as q:
         head = project(q, owner, p)
         excluded = {} if req.agent_team else {"agent_team": True}
         excluded["brief"] = set(REVIEW_FIELDS) - req.brief.model_fields_set

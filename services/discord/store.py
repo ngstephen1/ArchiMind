@@ -118,6 +118,14 @@ def approve(q, thread, actor, message):
     ).fetchone()
     if not row[1] or row[0] != head:
         raise town.Problem("Ask for a new proposal for the current revision.", 409)
+    latest = q(
+        "SELECT done,anchor FROM discord_deliveries WHERE thread=? AND revision=? AND kind IN ('job','draft') ORDER BY length(message) DESC,message DESC LIMIT 1",
+        (thread, head),
+    ).fetchone()
+    if not latest or latest[0] != 1 or not latest[1] or int(message) <= int(latest[1]):
+        raise town.Problem(
+            "Wait for the latest proposed floor plan, then reply ‘approve’.", 409
+        )
     new = town.apply(q, owner, project, head, json.loads(row[1]))
     q("UPDATE discord_spaces SET proposed=NULL WHERE thread=?", (thread,))
     queue(q, message, thread, project, new["revision"], "preview")

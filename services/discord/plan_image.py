@@ -8,7 +8,10 @@ from PIL import Image, ImageDraw, ImageFont
 def draw_plan(home, title, frame=None):
     im = Image.new("RGB", (920, 840), "#f8f6ef")
     d = ImageDraw.Draw(im)
-    font = ImageFont.load_default(size=19)
+    try:
+        font = ImageFont.load_default(size=19)
+    except TypeError:  # Pillow 9.x
+        font = ImageFont.load_default()
     d.text((32, 16), title, fill="#20392f", font=font)
     width, depth = frame or (home["width"], home["depth"])
     scale = min(850 / width, 730 / depth)

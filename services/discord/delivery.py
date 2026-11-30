@@ -229,11 +229,14 @@ def tick(*, render_worker=False):
                 and "privacy" not in str(exc)
                 and "link unavailable" not in str(exc)
             ):
-                discord(
-                    "PATCH",
-                    f"/channels/{row[1]}/messages/{rec[0]}",
-                    json={"content": str(exc), "allowed_mentions": {"parse": []}},
-                )
+                try:
+                    discord(
+                        "PATCH",
+                        f"/channels/{row[1]}/messages/{rec[0]}",
+                        json={"content": str(exc), "allowed_mentions": {"parse": []}},
+                    )
+                except httpx.HTTPError:
+                    log.warning("Could not update the failed delivery receipt")
         except Exception as e:
             log.warning("Delivery pending (%s)", type(e).__name__)
 
@@ -246,8 +249,7 @@ def recover_approvals():
             "SELECT s.thread,s.actor,MAX(d.anchor) FROM discord_spaces s "
             "JOIN discord_deliveries d ON d.thread=s.thread AND d.revision=s.base "
             "WHERE s.proposed IS NOT NULL AND d.kind IN ('draft','job') "
-            "AND d.done=1 AND d.anchor>? GROUP BY s.thread,s.actor",
-            (cutoff,),
+            "AND d.done=1 AND d.anchor IS NOT NULL GROUP BY s.thread,s.actor",
         ).fetchall()
     for thread, actor, anchor in drafts:
         recent = discord("GET", f"/channels/{thread}/messages?limit=30")
@@ -255,6 +257,7 @@ def recover_approvals():
         if (
             not latest
             or latest["content"].strip().lower() != "approve"
+            or int(latest["id"]) < int(cutoff)
             or int(latest["id"]) <= int(anchor)
         ):
             continue

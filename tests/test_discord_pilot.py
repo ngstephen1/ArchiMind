@@ -30,7 +30,12 @@ def test_two_designers_keep_revisions_and_delivery_on_restart(tmp_path, monkeypa
             thread, actor, {"id": f"draft{i}", "content": "propose quiet study"}
         )
         assert "floor plan" in proposed
-        msg = {"id": f"approve{i}", "content": "approve"}
+        with town.transaction() as q:
+            q(
+                "UPDATE discord_deliveries SET done=1,anchor=? WHERE thread=?",
+                ("100", thread),
+            )
+        msg = {"id": str(110 + i), "content": "approve"}
         assert bridge.work(thread, actor, msg) == bridge.work(thread, actor, msg)
         with pytest.raises(town.Problem), town.transaction() as q:
             store.binding(q, thread, "other")
@@ -74,10 +79,9 @@ def test_two_designers_keep_revisions_and_delivery_on_restart(tmp_path, monkeypa
     store.initialize()
     delivery.tick()
     assert original == channels and len(channels) == 2
-    assert "revision=1" in channels["thread1"]["approve1"]["content"]
+    assert "revision=1" in channels["thread1"]["111"]["content"]
     assert (
-        channels["thread1"]["approve1"]["content"]
-        != channels["thread2"]["approve2"]["content"]
+        channels["thread1"]["111"]["content"] != channels["thread2"]["112"]["content"]
     )
 
 
@@ -93,10 +97,14 @@ def test_saved_chair_proposal_and_measurement(tmp_path, monkeypatch):
 
     say(1, "confirm " + code)
     say(2, "propose quiet study")
+    with town.transaction() as q:
+        q("UPDATE discord_deliveries SET done=1,anchor=message WHERE message='2'")
     say(3, "approve")
     assert "60 mm" in say(4, "Will the chair fit the desk?")
     assert "300 mm" in say(5, "Move the bedroom desk chair 30 cm away from the desk")
     assert "60 mm" in say(6, "Will the chair fit the desk?")
+    with town.transaction() as q:
+        q("UPDATE discord_deliveries SET done=1,anchor=message WHERE message='5'")
     say(7, "approve")
     response = say(8, "What changed when I moved the chair?")
     assert "revision 2" in response and "300 mm" in response and "360 mm" in response
@@ -178,7 +186,7 @@ def test_older_draft_cannot_replace_newer_request(tmp_path, monkeypatch):
     bridge.work("room", "visitor", {"id": "1", "content": "confirm " + code})
     bridge.work("room", "visitor", {"id": "2", "content": "propose quiet study"})
     jobs = []
-    monkeypatch.setattr(town, "enqueue", lambda owner, req: jobs.append(req))
+    monkeypatch.setattr(town, "enqueue", lambda owner, req, **kwargs: jobs.append(req))
     bridge.work(
         "room", "visitor", {"id": "10", "content": "Can you design a home for four?"}
     )

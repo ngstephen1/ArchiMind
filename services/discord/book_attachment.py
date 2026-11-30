@@ -19,28 +19,31 @@ def attachment(path):
     with tempfile.TemporaryDirectory() as directory:
         target = Path(directory) / "Client-Book.pdf"
         for resolution in (144, 96):
-            subprocess.run(
-                [
-                    gs,
-                    "-q",
-                    "-dSAFER",
-                    "-dBATCH",
-                    "-dNOPAUSE",
-                    "-sDEVICE=pdfwrite",
-                    "-dCompatibilityLevel=1.6",
-                    "-dPDFSETTINGS=/ebook",
-                    "-dAutoFilterColorImages=false",
-                    "-dColorImageFilter=/DCTEncode",
-                    "-dDownsampleColorImages=true",
-                    f"-dColorImageResolution={resolution}",
-                    "-dColorImageDownsampleThreshold=1.0",
-                    f"-sOutputFile={target}",
-                    str(path.resolve()),
-                ],
-                check=True,
-                timeout=120,
-                stdout=subprocess.DEVNULL,
-            )
+            try:
+                subprocess.run(
+                    [
+                        gs,
+                        "-q",
+                        "-dSAFER",
+                        "-dBATCH",
+                        "-dNOPAUSE",
+                        "-sDEVICE=pdfwrite",
+                        "-dCompatibilityLevel=1.6",
+                        "-dPDFSETTINGS=/ebook",
+                        "-dAutoFilterColorImages=false",
+                        "-dColorImageFilter=/DCTEncode",
+                        "-dDownsampleColorImages=true",
+                        f"-dColorImageResolution={resolution}",
+                        "-dColorImageDownsampleThreshold=1.0",
+                        f"-sOutputFile={target}",
+                        str(path.resolve()),
+                    ],
+                    check=True,
+                    timeout=120,
+                    stdout=subprocess.DEVNULL,
+                )
+            except (subprocess.SubprocessError, OSError) as exc:
+                raise ValueError("The PDF attachment could not be compressed.") from exc
             if 0 < target.stat().st_size <= LIMIT:
                 return target.read_bytes()
     raise ValueError(
