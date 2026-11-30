@@ -160,6 +160,18 @@ def test_photo_review_requires_owner_dimensions_and_source(tmp_path, monkeypatch
     with town.transaction() as q:
         _, project, _ = store.binding(q, "thread", "actor")
         q("INSERT INTO discord_photos VALUES(?,?,?)", (project, "source", b"sample"))
+    with pytest.raises(town.Problem, match="8 MiB"):
+        bridge.work(
+            "thread",
+            "actor",
+            {"id": "bad", "content": "review photos 3 x 4 m"},
+            review_attachment={
+                "url": "https://cdn.discordapp.com/attachments/a/b/c.jpg",
+                "size": 9 << 20,
+            },
+        )
+    with town.transaction() as q:
+        assert q("SELECT COUNT(*) FROM discord_usage").fetchone()[0] == 0
     requests = []
 
     def analyze(data):

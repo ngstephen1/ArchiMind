@@ -62,16 +62,12 @@ def send(channel, text, nonce):
     )
 
 
-def intake(message, project, thread):
-    attachments = message.get("attachments", [])
-    if len(attachments) != 1:
-        raise town.Problem("Upload one room photo at a time.")
-    a = attachments[0]
+def read_attachment(a):
     u = urlsplit(a["url"])
     if (
         u.scheme != "https"
         or u.netloc != "cdn.discordapp.com"
-        or not u.path.startswith("/attachments/")
+        or not u.path.startswith(("/attachments/", "/ephemeral-attachments/"))
         or a["size"] > 8 * 1024 * 1024
     ):
         raise town.Problem("Use a Discord image attachment under 8 MiB.")
@@ -82,7 +78,14 @@ def intake(message, project, thread):
             data.extend(chunk)
             if len(data) > 8 * 1024 * 1024:
                 raise town.Problem("Photo exceeds 8 MiB.")
-    digest, jpeg = prepare_photo(bytes(data))
+    return prepare_photo(bytes(data))
+
+
+def intake(message, project, thread):
+    attachments = message.get("attachments", [])
+    if len(attachments) != 1:
+        raise town.Problem("Upload one room photo at a time.")
+    digest, jpeg = read_attachment(attachments[0])
     with town.transaction() as q:
         count = q(
             "SELECT count(*) FROM discord_photos WHERE project=?", (project,)
@@ -132,7 +135,21 @@ def guest(actor, text):
     )
 
 
-def work(thread, actor, message):
+PHOTO_LIMIT = "The daily photo review allowance is used. Your photos remain available."
+
+
+def photo_quota_used(q):
+    day = int(time.time()) - 86400
+    return (
+        q(
+            "SELECT COUNT(*) FROM discord_usage WHERE actor='photo-review' AND at>?",
+            (day,),
+        ).fetchone()[0]
+        >= 3
+    )
+
+
+def work(thread, actor, message, *, review_attachment=None):
     msg = message["id"]
     brief_text = message.get("content", "").strip()
     text = " ".join(brief_text.split())
@@ -154,33 +171,45 @@ def work(thread, actor, message):
             return "To send up to three saved room photos to OpenAI for a furniture inventory, type ‘review photos 3 x 4 m’ using your measured width and depth."
         with town.transaction() as q:
             _, project, _ = store.binding(q, thread, actor)
-            rows = q(
-                "SELECT p.jpeg,s.message,p.digest FROM discord_photos p LEFT JOIN discord_photo_sources s ON s.project=p.project AND s.digest=p.digest WHERE p.project=?",
-                (project,),
-            ).fetchall()
-            rows = sorted(
-                rows,
-                key=lambda row: (int(row[1].split("/")[-1]) if row[1] else 0, row[2]),
-            )[:3]
             prior = q(
                 "SELECT response FROM discord_receipts WHERE message=? AND thread=?",
                 (msg, thread),
             ).fetchone()
             if prior:
                 return prior[0]
-            if not rows:
+            if photo_quota_used(q):
+                return PHOTO_LIMIT
+            if review_attachment is None:
+                rows = q(
+                    "SELECT p.jpeg,s.message,p.digest FROM discord_photos p LEFT JOIN discord_photo_sources s ON s.project=p.project AND s.digest=p.digest WHERE p.project=?",
+                    (project,),
+                ).fetchall()
+                rows = sorted(
+                    rows,
+                    key=lambda row: (
+                        int(row[1].split("/")[-1]) if row[1] else 0,
+                        row[2],
+                    ),
+                )[:3]
+            else:
+                rows = []
+            if not rows and review_attachment is None:
                 return "Attach a room photo in this thread before requesting its inventory."
             if any(not 1.5 <= float(v) <= 15 for v in size.groups()):
                 return "Enter measured room sides between 1.5 and 15 m."
-            day = int(time.time()) - 86400
-            if (
-                q(
-                    "SELECT COUNT(*) FROM discord_usage WHERE actor='photo-review' AND at>?",
-                    (day,),
-                ).fetchone()[0]
-                >= 3
-            ):
-                return "The daily photo review allowance is used. Your photos remain available."
+        if review_attachment is not None:
+            digest, jpeg = read_attachment(review_attachment)
+            rows = [(jpeg, None, digest)]
+        with town.transaction() as q:
+            store.binding(q, thread, actor)
+            prior = q(
+                "SELECT response FROM discord_receipts WHERE message=? AND thread=?",
+                (msg, thread),
+            ).fetchone()
+            if prior:
+                return prior[0]
+            if photo_quota_used(q):
+                return PHOTO_LIMIT
             q(
                 "INSERT INTO discord_usage VALUES(?,?)",
                 ("photo-review", int(time.time())),
@@ -204,7 +233,11 @@ def work(thread, actor, message):
             + (
                 f"https://discord.com/channels/{os.getenv('DISCORD_ALLOWED_GUILD_IDS')}/{message_id}"
                 if message_id and "/" in message_id
-                else f"saved reference {digest[:8]}"
+                else (
+                    f"attached image {digest[:8]}"
+                    if review_attachment is not None
+                    else f"saved reference {digest[:8]}"
+                )
             )
             for i, (_, message_id, digest) in enumerate(rows, 1)
         ]

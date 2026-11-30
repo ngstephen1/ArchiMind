@@ -93,6 +93,7 @@ def main():
         }
     }
     gateway = None
+    slash = None
 
     def stop(*_):
         raise SystemExit(0)
@@ -100,14 +101,24 @@ def main():
     signal.signal(signal.SIGTERM, stop)
     try:
         gateway = subprocess.Popen(["openclaw", "gateway", "run"], env=gateway_env)
-        while bridge.poll() is None and gateway.poll() is None:
+        slash_cmd = [sys.executable, "-m", "services.discord.slash"]
+        slash = subprocess.Popen(slash_cmd)
+        retry_after = 0
+        while all(p.poll() is None for p in (bridge, gateway)):
+            if slash.poll() is not None:
+                now = time.monotonic()
+                if not retry_after:
+                    retry_after = now + 30
+                elif now >= retry_after:
+                    slash = subprocess.Popen(slash_cmd)
+                    retry_after = 0
             time.sleep(1)
         raise SystemExit(1)
     finally:
-        for process in (bridge, gateway):
+        for process in (bridge, gateway, slash):
             if process and process.poll() is None:
                 process.terminate()
-        for process in (bridge, gateway):
+        for process in (bridge, gateway, slash):
             if process:
                 process.wait(timeout=15)
 
