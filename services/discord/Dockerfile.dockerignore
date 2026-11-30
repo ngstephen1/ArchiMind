@@ -4,6 +4,7 @@
 !src/archimind/**
 !scripts/
 !scripts/*.py
+!scripts/town_client_print.css
 !services/
 !services/discord/
 !services/discord/**
