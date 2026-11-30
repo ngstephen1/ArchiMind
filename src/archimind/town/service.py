@@ -35,6 +35,12 @@ from archimind.town.design import (
     dining_capacity,
     interpret_offline,
 )
+from archimind.town.furnishing import (
+    REQUIRED_ITEM,
+    FurnitureTarget,
+    dining_gap,
+    prompt_furniture_targets,
+)
 
 SCHEMA = [
     "CREATE TABLE IF NOT EXISTS town_bookmarks (project TEXT NOT NULL, room TEXT NOT NULL, pose TEXT NOT NULL, PRIMARY KEY(project,room))",
@@ -149,6 +155,8 @@ class Request(BaseModel):
     message: str = Field(max_length=1800, default="")
     live: bool = False
     agent_team: bool = False
+    furnish_catalog: bool = False
+    required_furniture: tuple[FurnitureTarget, ...] = Field(default=(), max_length=6)
 
 
 def local_extra_team_jobs(req, now):
@@ -190,6 +198,10 @@ def enqueue(owner, req, *, existing_transaction=None):
     ) as q:
         head = project(q, owner, p)
         excluded = {} if req.agent_team else {"agent_team": True}
+        if not req.furnish_catalog:
+            excluded["furnish_catalog"] = True
+        if not req.required_furniture:
+            excluded["required_furniture"] = True
         excluded["brief"] = set(REVIEW_FIELDS) - req.brief.model_fields_set
         if not req.brief.room_goals:
             excluded["brief"].add("room_goals")
@@ -504,7 +516,7 @@ def screen_interpretation(parsed, brief, message, previous, *, review):
 
 
 def reviewed_brief(req, brief, previous, **kwargs):
-    return review_summary(
+    summary = review_summary(
         brief,
         message=req.message,
         previous=previous,
@@ -513,6 +525,28 @@ def reviewed_brief(req, brief, previous, **kwargs):
         control_locks=req.brief.locks,
         **kwargs,
     )
+    controls = getattr(req, "required_furniture", ())
+    targets = dict.fromkeys(
+        [
+            *controls,
+            *(
+                prompt_furniture_targets(req.message)
+                if getattr(req, "furnish_catalog", False)
+                else []
+            ),
+        ]
+    )
+    for target in targets:
+        requirement = f"Verified {target.category.replace('-', ' ')} in {target.room} (fit checked during furnishing)"
+        summary["requirements"].append(requirement)
+        summary["sources"].append(
+            {
+                "requirement": requirement,
+                "origin": "controls" if target in controls else "brief",
+                "statement": None,
+            }
+        )
+    return summary
 
 
 def interpret(req, previous):
@@ -525,7 +559,14 @@ def interpret(req, previous):
     if brief.compare_tradeoffs or brief.compare_zoning:
         questions = opening_questions(req.message, brief.locks)
         try:
-            check_brief(brief, previous)
+            checked = (
+                brief.model_copy(update={"dining_seats": 0})
+                if getattr(req, "furnish_catalog", False)
+                and not (brief.shift_bedroom_chair or brief.closer_study_desk)
+                and dining_gap(brief, previous, req.message)
+                else brief
+            )
+            check_brief(checked, previous)
         except ValueError as exc:
             questions.append(str(exc))
         if questions:
@@ -541,8 +582,14 @@ def interpret(req, previous):
 def _interpret(req, previous):
     brief = req.brief
     review = brief.compare_tradeoffs or brief.compare_zoning
+    use_catalog = getattr(req, "furnish_catalog", False)
     if review or previous:
-        brief, questions = requirement_controls(brief, req.message, previous)
+        brief, questions = requirement_controls(
+            brief,
+            req.message,
+            previous,
+            preview_catalog_gaps=use_catalog,
+        )
         if questions:
             raise BriefClarification(
                 req,
@@ -552,6 +599,11 @@ def _interpret(req, previous):
             )
     if req.agent_team and not req.message.strip():
         return brief
+    furniture_free_message = (
+        REQUIRED_ITEM.sub("", req.message).strip(" .!?;")
+        if use_catalog
+        else req.message
+    )
     if req.live:
         cfg = provider.configuration(True)
         facts = {
@@ -574,7 +626,9 @@ def _interpret(req, previous):
             ]
             if previous
             else [],
-            "request": provider_brief(req.message, brief) if review else req.message,
+            "request": provider_brief(furniture_free_message, brief)
+            if review
+            else furniture_free_message,
         }
         if review:
             facts["confirmed_layout_controls"] = {
@@ -595,7 +649,7 @@ def _interpret(req, previous):
             deadline=time.monotonic() + 30,
         )
         parsed = screen_interpretation(
-            parsed, brief, req.message, previous, review=review
+            parsed, brief, furniture_free_message, previous, review=review
         )
         if (parsed.unsupported or parsed.clarification) and not review:
             raise BriefClarification(req, parsed)
@@ -647,7 +701,9 @@ def _interpret(req, previous):
         )
         if review:
             question = ""
-            if brief.dining_seats > dining_capacity(
+            if not (
+                use_catalog and dining_gap(brief, previous, req.message)
+            ) and brief.dining_seats > dining_capacity(
                 salon=brief.formal_salon,
                 services=brief.service_layout
                 or bool((previous or {}).get("service_layout")),
@@ -685,7 +741,7 @@ def _interpret(req, previous):
                     req, parsed, reviewed=reviewed, question=question
                 )
     else:
-        brief = interpret_offline(brief, req.message)
+        brief = interpret_offline(brief, furniture_free_message)
     return brief
 
 

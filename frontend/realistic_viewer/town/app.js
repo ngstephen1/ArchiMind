@@ -28,12 +28,15 @@ const PACK_MANIFESTS = Object.fromEntries(
   [modernClassic, industrialLoft, scandinavian, japandi, midCentury].map((m) => [m.id, m]),
 );
 import {bindFinishChat} from "./finish_chat.js";
-import showcase from "./showcase.json";
+import originalShowcase from "./showcase.json";
+import furnishedShowcase from "./furnished-showcase.json";
+const url = new URL(location.href);
+const showcase = url.searchParams.get("showcase") === "furnished" ? furnishedShowcase : originalShowcase;
 const el = (id) => document.getElementById(id);
 const cfg = await fetch("./config.json").then((r) => r.json());
 const local = cfg.mode === "local";
 const tourOnly = !local && !(cfg.api && cfg.supabase && cfg.anon);
-let project = new URL(location.href).searchParams.get("project"),
+let project = url.searchParams.get("project"),
   revision = 0,
   applied = showcase,
   job = null,
@@ -370,6 +373,66 @@ function draw() {
   const h = alternatives[selected];
   planOf(h, el("plan"));
   evidence(h);
+  const catalog = h.evidence?.furniture_catalog;
+  const report = el("catalogEvidence");
+  const missing = catalog?.missing_required || [];
+  const placements = catalog?.placed || [];
+  report.hidden = !missing.length && !placements.length;
+  report.replaceChildren();
+  if (missing.length) {
+    const warning = node("div", "");
+    warning.className = "catalog-warning";
+    warning.append(node("strong", "Required furniture is unresolved"));
+    const list = node("ul", "");
+    for (const item of missing)
+      list.append(node("li", `Missing required furniture in ${item.room}: ${item.category.replaceAll("-", " ")} (${item.reason}).`));
+    warning.append(list);
+    report.append(warning);
+  }
+  if (placements.length) {
+    report.append(node("h3", "Verified catalog furniture"));
+    const list = node("ul", "");
+    for (const item of placements) {
+      const row = node("li", `${item.room} · ${item.name} · ${item.dimensions_m.join(" × ")} m`);
+      row.title = item.asset_id;
+      list.append(row);
+    }
+    report.append(list, node("small", `Checked against a ${placements[0].passage_m} m modeled passage.`));
+  }
+  const swaps = el("catalogSwaps");
+  swaps.replaceChildren();
+  for (const item of catalog?.placed || []) {
+    if (item.alternatives?.length < 2 || !item.alternatives) continue;
+    const label = document.createElement("label");
+    label.textContent = `Swap ${item.category} in ${item.room} `;
+    const menu = document.createElement("select");
+    for (const model of item.alternatives) {
+      const variant = model.asset_id.split("@").at(-1);
+      menu.add(new Option(`${model.name} · v${variant}`, model.asset_id));
+    }
+    menu.value = item.asset_id;
+    menu.onchange = async () => {
+      const index = selected, activeJob = job;
+      menu.disabled = true;
+      try {
+        const response = await api("/jobs/" + activeJob + "/furniture", {
+          index, home_id: h.id, room: item.room,
+          furniture_id: item.furniture_id, asset_id: menu.value,
+        });
+        if (job !== activeJob) return;
+        alternatives[index] = response.home;
+        if (selected === index) draw();
+      } catch (error) {
+        menu.value = item.asset_id;
+        notify(error.message);
+      } finally {
+        menu.disabled = false;
+      }
+    };
+    label.append(menu);
+    swaps.append(label);
+  }
+  el("apply").disabled = missing.length > 0;
   showComparison();
 }
 function planOf(h, c) {
@@ -576,6 +639,11 @@ bind("generate", async () => {
       message: el("message").value,
       live: true,
       agent_team: true,
+      furnish_catalog: true,
+      ...(el("catalogCategory").value ? {required_furniture: [{
+        room: el("catalogRoom").value,
+        category: el("catalogCategory").value,
+      }]} : {}),
       brief: {
         width: Number(el("width").value),
         depth: Number(el("depth").value),
@@ -672,7 +740,9 @@ async function watch(id) {
           reviewedMessage = feed.message;
           show();
           const missingCritique = history.some(e => e.task === "OpenAI · Review plan images" && e.state === "failed");
-          notify(missingCritique
+          const allIncomplete = alternatives.length && alternatives.every(home => home.evidence?.furniture_catalog?.missing_required?.length);
+          if (el("panel").open) el("alternatives").scrollIntoView({block:"start"});
+          notify(allIncomplete ? "Drafts ready to review. Resolve missing required furniture before applying." : missingCritique
             ? "Spatial checks passed. AI visual review unavailable. Preview a layout before applying it."
             : "Checks complete. Preview a layout before applying it.");
         } else notify(result.result || "Cancelled.");
@@ -704,7 +774,7 @@ bind("visit", () => {
 });
 bind("apply", async () => {
   const followup = reviewedMessage.match(/\b(why|explain)\b[^.!?]*/i)?.[0];
-  sync(await api("/jobs/" + job + "/apply", { index: selected }));
+  sync(await api("/jobs/" + job + "/apply", { index: selected, home_id: alternatives[selected].id }));
   el("alternatives").hidden = true;
   notify("Applied revision " + revision + ".");
   world.visit();

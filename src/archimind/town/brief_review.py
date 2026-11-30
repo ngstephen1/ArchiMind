@@ -581,13 +581,44 @@ def _normalize_table_ends(text):
     return SAME_TABLE_ENDS.sub(combine, text)
 
 
-def _named_single_tables(clauses):
+NAMED_TABLE_PREFERENCE = (
+    r"(?:(?:if|when|where)[^\S\r\n]+(?:at[^\S\r\n]+all[^\S\r\n]+)?"
+    r"(?:possible|practical|feasible|space[^\S\r\n]+(?:allows|permits)|it[^\S\r\n]+fits)"
+    r"|as[^\S\r\n]+a[^\S\r\n]+preference)\b"
+)
+
+
+def _named_single_tables(clauses, *, include_split=False, exclude_preferences=False):
     for clause in _dining_clauses(clauses):
         dining = _normalize_table_ends(DINING_RANGE.sub(" ", clause))
         dining = SEPARATE_TABLE_COUNTS.sub(" ", dining)
         for table in NAMED_SINGLE_TABLE.finditer(dining):
-            if requests_single_table(dining[table.start() :]):
+            if exclude_preferences and (
+                re.search(
+                    r"\b(?:prefer(?: to)?|preferably|ideally)\s*$",
+                    dining[: table.start()],
+                )
+                or re.match(
+                    rf"\s*,?\s*{NAMED_TABLE_PREFERENCE}(?=\s*(?:[,.;!?]|or\b|otherwise\b|$))",
+                    dining[table.end() :],
+                )
+            ):
+                continue
+            if include_split or requests_single_table(dining[table.start() :]):
                 yield _allocation_count(table["count"]), table["room"]
+
+
+def named_single_table_requirements(message, *, include_preferences=False):
+    return tuple(
+        dict.fromkeys(
+            (count, "kitchen-dining" if "kitchen" in room else "salon")
+            for count, room in _named_single_tables(
+                _affirmative_clauses(message),
+                include_split=True,
+                exclude_preferences=not include_preferences,
+            )
+        )
+    )
 
 
 WORK_TABLE = (
@@ -701,7 +732,9 @@ def _widths(text):
     }
 
 
-def requirement_controls(brief, message, previous, *, evaluate_passage=True):
+def requirement_controls(
+    brief, message, previous, *, evaluate_passage=True, preview_catalog_gaps=False
+):
     """Return normalized controls and any conflicts that need user confirmation."""
     reviewed_program = brief.compare_tradeoffs or brief.compare_zoning
     evidence = (previous or {}).get("evidence", {}).get("comparison", {})
@@ -728,6 +761,24 @@ def requirement_controls(brief, message, previous, *, evaluate_passage=True):
     dining = _normalize_table_ends(
         ". ".join(DINING_RANGE.sub(" ", clause) for clause in dining_clauses)
     )
+    totals = set()
+    if preview_catalog_gaps:
+        # Count the accepted named fallback when the first choice exceeds a
+        # modeled table's four seats. Preserve separately stated requirements.
+        for preferred in reversed(list(NAMED_SINGLE_TABLE.finditer(dining))):
+            if _allocation_count(preferred["count"]) <= 4:
+                continue
+            alternative = re.match(
+                rf"\s*,?\s*{NAMED_TABLE_PREFERENCE}\s*,?\s*(?:or|otherwise)\s+",
+                dining[preferred.end() :],
+            )
+            if alternative:
+                start = preferred.end() + alternative.end()
+                if fallback := NAMED_SINGLE_TABLE.match(dining, start):
+                    fallback_text = dining[start:]
+                    if not fallback[0].startswith("seat "):
+                        fallback_text = "seat " + fallback_text
+                    dining = dining[: preferred.start()] + fallback_text
     program, _ = salon_choice(message)
     saved_salon = any(
         part["design"]["room"]["id"] == "salon"
@@ -735,7 +786,6 @@ def requirement_controls(brief, message, previous, *, evaluate_passage=True):
     )
     salon = brief.formal_salon or saved_salon or program is True
     services = brief.service_layout or bool((previous or {}).get("service_layout"))
-    totals = set()
     questions = []
     ranges = (
         span
@@ -882,12 +932,16 @@ def requirement_controls(brief, message, previous, *, evaluate_passage=True):
             ),
             _seat_count(kitchen_table[1]),
         )
-        if amount > 4:
+        catalog_tracks_kitchen = preview_catalog_gaps and (
+            amount,
+            "kitchen-dining",
+        ) in named_single_table_requirements(message, include_preferences=True)
+        if amount > 4 and not catalog_tracks_kitchen:
             questions.append(
                 f"The kitchen-dining room has four modeled places. "
                 f"Confirm how to accommodate the requested {amount} places there."
             )
-        elif not (salon or services):
+        elif not (salon or services) and not catalog_tracks_kitchen:
             questions.append(
                 f"The brief requests {amount} dining places in the kitchen-dining room. "
                 "The five-room program has no modeled dining table there. "
@@ -1074,7 +1128,7 @@ def requirement_controls(brief, message, previous, *, evaluate_passage=True):
             "Keep everyone at one table as an open requirement, or revise the brief or controls."
         )
 
-    if brief.compare_tradeoffs and single_table:
+    if brief.compare_tradeoffs and single_table and not preview_catalog_gaps:
         for amount, room in dict.fromkeys(_named_single_tables(clauses)):
             if "kitchen" in room and kitchen_table:
                 continue
