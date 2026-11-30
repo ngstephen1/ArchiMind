@@ -82,6 +82,7 @@ def main():
         if k
         in {
             "PATH",
+            "PORT",
             "HOME",
             "TMPDIR",
             "LANG",

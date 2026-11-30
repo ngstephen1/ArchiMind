@@ -92,10 +92,16 @@ def intake(message, project):
             "INSERT INTO discord_photos VALUES(?,?,?) ON CONFLICT(project,digest) DO NOTHING",
             (project, digest, jpeg),
         )
+        q(
+            "INSERT INTO discord_photo_sources VALUES(?,?,?) ON CONFLICT(project,digest) DO NOTHING",
+            (project, digest, message["id"]),
+        )
     return "Saved the room photo as a private reference. Which furniture must stay? To send up to three photos to OpenAI for a furniture inventory, type ‘review photos 3 x 4 m’ with your measured width and depth."
 
 
 def guest(actor, text):
+    if os.getenv("ARCHIMIND_ENABLE_OPENAI_STUDIO") != "1":
+        return "Live chat is disabled. Type ‘link Town’ to work with a saved design."
     with town.transaction() as q:
         now = int(time.time())
         q("DELETE FROM discord_usage WHERE at<?", (now - 86400,))
@@ -141,7 +147,7 @@ def work(thread, actor, message):
         with town.transaction() as q:
             _, project, _ = store.binding(q, thread, actor)
             rows = q(
-                "SELECT jpeg FROM discord_photos WHERE project=? ORDER BY digest LIMIT 3",
+                "SELECT p.jpeg,s.message,p.digest FROM discord_photos p LEFT JOIN discord_photo_sources s ON s.project=p.project AND s.digest=p.digest WHERE p.project=? ORDER BY CASE WHEN s.message IS NULL THEN 0 ELSE 1 END, length(s.message),s.message,p.digest LIMIT 3",
                 (project,),
             ).fetchall()
             prior = q(
@@ -181,14 +187,29 @@ def work(thread, actor, message):
         answer = f"Photo inventory for your {size[1]} × {size[2]} m room: {items or 'no identifiable pieces'}. {study['uncertainty']} Confirm dimensions of pieces you want to keep."[
             :1800
         ]
+        sources = [
+            f"Photo {i}: "
+            + (
+                f"https://discord.com/channels/{os.getenv('DISCORD_ALLOWED_GUILD_IDS')}/{thread}/{message_id}"
+                if message_id
+                else f"saved reference {digest[:8]}"
+            )
+            for i, (_, message_id, digest) in enumerate(rows, 1)
+        ]
+        answer = answer[:1500] + "\n" + "\n".join(sources)
         with town.transaction() as q:
             q(
                 "INSERT INTO discord_receipts VALUES(?,?,?) ON CONFLICT(message) DO NOTHING",
                 (msg, thread, answer),
             )
         return answer
-    if not message.get("attachments") and (
-        "?" in text or folded.startswith(("why ", "explain ", "measure "))
+    design_request = re.search(
+        r"\b(?:design|propose|create|arrange|rearrange|add|move|make|seat)\b", folded
+    ) and not folded.startswith(("why ", "what changed", "how far", "what did"))
+    if (
+        not design_request
+        and not message.get("attachments")
+        and ("?" in text or folded.startswith(("why ", "explain ", "measure ")))
     ):
         with town.transaction() as q:
             _, project, head = store.binding(q, thread, actor)
@@ -245,6 +266,13 @@ def work(thread, actor, message):
         )
         town.enqueue(owner, req)
         with town.transaction() as q:
+            if (
+                not store.newer_proposal(q, thread, msg)
+                and not q(
+                    "SELECT 1 FROM discord_deliveries WHERE message=?", (msg,)
+                ).fetchone()
+            ):
+                q("UPDATE discord_spaces SET proposed=NULL WHERE thread=?", (thread,))
             store.queue(q, msg, thread, project, head, "job")
         return "Town is reviewing your brief. I’ll post its floor plan or clarification in this thread."
     with town.transaction() as q:
@@ -307,6 +335,8 @@ def work(thread, actor, message):
                 or text.lower().startswith("propose ")
                 or re.match(r"^(seat|move) ", text, re.I)
             ):
+                if store.newer_proposal(q, thread, msg):
+                    return "A newer proposal already exists in this thread."
                 brief = text[8:].strip() if folded.startswith("propose ") else text
                 if chair_command:
                     proposed = designer_chair.chair_pullout(
@@ -370,6 +400,24 @@ def process(channel, msg):
     if m.get("attachments"):
         return "Please type ‘link Town’, then share your photo in the linked private thread."
     if m.get("content", "").strip().lower() in {"link town", "start design"}:
+        with town.transaction() as q:
+            now = int(time.time())
+            pending = q(
+                "SELECT thread FROM discord_spaces WHERE actor=? AND owner IS NULL AND expires>? ORDER BY expires DESC LIMIT 1",
+                (actor, now),
+            ).fetchone()
+            if pending:
+                return f"Continue linking Town in your private thread: <#{pending[0]}>."
+            key = "link:" + actor
+            if (
+                q(
+                    "SELECT count(*) FROM discord_usage WHERE actor=? AND at>?",
+                    (key, now - 3600),
+                ).fetchone()[0]
+                >= 3
+            ):
+                return "You have started three links this hour. Continue in your existing private thread or try again later."
+            q("INSERT INTO discord_usage VALUES(?,?)", (key, now))
         # Only invite the requester; disable member invites on the new private thread.
         t = discord(
             "POST",

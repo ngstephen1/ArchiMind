@@ -5,12 +5,13 @@ import io
 from PIL import Image, ImageDraw, ImageFont
 
 
-def draw_plan(home, title):
+def draw_plan(home, title, frame=None):
     im = Image.new("RGB", (920, 840), "#f8f6ef")
     d = ImageDraw.Draw(im)
     font = ImageFont.load_default(size=19)
     d.text((32, 16), title, fill="#20392f", font=font)
-    scale = min(850 / home["width"], 730 / home["depth"])
+    width, depth = frame or (home["width"], home["depth"])
+    scale = min(850 / width, 730 / depth)
 
     def xy(x, y):
         return (35 + x * scale, 790 - y * scale)

@@ -1,10 +1,11 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Link your Town project</title>
 <style>body{font:18px system-ui;color:#203b31;background:#f7f5ed;max-width:30rem;margin:10vh auto;padding:1em}label,input,button{display:block;margin:.65rem 0}input,button{font:inherit;padding:.55em;width:100%;box-sizing:border-box}button{background:#254638;color:white;border:0}output{display:block;overflow-wrap:anywhere}</style>
 <h1>Link your Town project</h1><p>Sign in with your Town account. Then confirm in the private Discord thread where you requested this link.</p>
-<form><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><label>Existing project ID (optional)<input name="project" placeholder="Leave blank for a new design"></label><button>Sign in and get confirmation</button></form><p>New to Town? <a href="https://archimind-town-walkthrough.vercel.app/" target="_blank" rel="noopener noreferrer">Create your Town account</a> and return here.</p><output aria-live="polite"></output>
+<form method="post"><fieldset disabled><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label><label>Existing project ID (optional)<input name="project" placeholder="Leave blank for a new design"></label><button>Sign in and get confirmation</button></fieldset></form><noscript>Enable JavaScript to link your account.</noscript><p>New to Town? <a href="https://archimind-town-walkthrough.vercel.app/" target="_blank" rel="noopener noreferrer">Create your Town account</a> and return here.</p><output aria-live="polite"></output>
 <script>
 const token=location.hash.slice(1);history.replaceState(null,"","/link");
 const form=document.querySelector("form"),out=document.querySelector("output");
+form.querySelector("fieldset").disabled=false;
 form.onsubmit=async e=>{
  e.preventDefault();form.querySelector("button").disabled=true;
  try{

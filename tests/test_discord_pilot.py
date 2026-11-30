@@ -167,3 +167,31 @@ def test_photo_review_requires_owner_dimensions_and_source(tmp_path, monkeypatch
     assert (
         len(requests) == 1 and requests[0]["width"] == 3 and requests[0]["depth"] == 4
     )
+
+
+def test_older_draft_cannot_replace_newer_request(tmp_path, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("TOWN_MODE", "local")
+    monkeypatch.setenv("TOWN_DB", str(tmp_path / "db"))
+    store.initialize()
+    code = store.browser_confirm(store.invite("room", "visitor"), "owner")
+    bridge.work("room", "visitor", {"id": "1", "content": "confirm " + code})
+    bridge.work("room", "visitor", {"id": "2", "content": "propose quiet study"})
+    jobs = []
+    monkeypatch.setattr(town, "enqueue", lambda owner, req: jobs.append(req))
+    bridge.work(
+        "room", "visitor", {"id": "10", "content": "Can you design a home for four?"}
+    )
+    assert len(jobs) == 1
+    with pytest.raises(town.Problem, match="new proposal"):
+        bridge.work("room", "visitor", {"id": "11", "content": "approve"})
+    assert "newer proposal" in bridge.work(
+        "room", "visitor", {"id": "9", "content": "propose bright study"}
+    )
+    with town.transaction() as q:
+        assert store.newer_proposal(q, "room", "2")
+
+
+def test_guest_chat_offline(monkeypatch):
+    monkeypatch.delenv("ARCHIMIND_ENABLE_OPENAI_STUDIO", raising=False)
+    assert "disabled" in bridge.guest("visitor", "Which chair fits?")

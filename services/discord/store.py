@@ -14,6 +14,7 @@ SCHEMA = [
     "CREATE TABLE IF NOT EXISTS discord_drafts (message TEXT PRIMARY KEY, home TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS discord_spaces (thread TEXT PRIMARY KEY, actor TEXT NOT NULL, owner TEXT, project TEXT, challenge TEXT UNIQUE, expires BIGINT, confirm TEXT, candidate TEXT, proposed TEXT, base INTEGER)",
     "CREATE TABLE IF NOT EXISTS discord_receipts (message TEXT PRIMARY KEY, thread TEXT NOT NULL, response TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS discord_photo_sources (project TEXT NOT NULL, digest TEXT NOT NULL, message TEXT NOT NULL, PRIMARY KEY(project,digest))",
     "CREATE TABLE IF NOT EXISTS discord_photos (project TEXT NOT NULL, digest TEXT NOT NULL, jpeg BYTEA NOT NULL, PRIMARY KEY(project,digest))",
     "CREATE TABLE IF NOT EXISTS discord_deliveries (message TEXT PRIMARY KEY, thread TEXT NOT NULL, project TEXT NOT NULL, revision INTEGER NOT NULL, kind TEXT NOT NULL, anchor TEXT, done INTEGER DEFAULT 0)",
     "CREATE TABLE IF NOT EXISTS discord_usage (actor TEXT NOT NULL, at BIGINT NOT NULL)",
@@ -93,6 +94,14 @@ def binding(q, thread, actor):
     if not row or not row[0]:
         raise town.Problem("Link Town in your private design thread first.", 403)
     return (*row, town.project(q, *row))
+
+
+def newer_proposal(q, thread, message):
+    return q(
+        "SELECT 1 FROM discord_deliveries WHERE thread=? AND kind IN ('job','draft') "
+        "AND (length(message)>length(?) OR (length(message)=length(?) AND message>?)) LIMIT 1",
+        (thread, message, message, message),
+    ).fetchone()
 
 
 def queue(q, message, thread, project, revision, kind):

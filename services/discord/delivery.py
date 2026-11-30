@@ -9,9 +9,12 @@ import time
 import uuid
 from pathlib import Path
 
+import httpx
+
 from archimind.town import render_queue
 from archimind.town import service as town
 
+from . import store
 from .book_attachment import LIMIT, attachment
 from .bridge import discord, process, send
 from .plan_image import draw_plan
@@ -54,7 +57,9 @@ def deliver(row):
             if rec[0] == "ready" and results:
                 home = results[0]
                 # An older job must never overwrite a proposal for a newer saved revision.
-                if town.project(q, owner[0], project) != n:
+                if town.project(q, owner[0], project) != n or store.newer_proposal(
+                    q, thread, message
+                ):
                     home = None
                     note = "Your project has changed. Request a new proposal for the latest revision."
                 else:
@@ -141,14 +146,16 @@ def deliver(row):
                 )
             files.append((name, f.read_bytes()))
     else:
+        frame = None
         if previous:
+            frame = tuple(max(previous[k], home[k]) for k in ("width", "depth"))
             files.append(
-                ("before.png", draw_plan(previous, f"Before · revision {n - 1}"))
+                ("before.png", draw_plan(previous, f"Before · revision {n - 1}", frame))
             )
         title = (
             "Proposed design" if kind in {"draft", "job"} else f"After · revision {n}"
         )
-        files.append(("plan.png", draw_plan(home, title)))
+        files.append(("plan.png", draw_plan(home, title, frame)))
         if kind in {"job", "draft"}:
             caption = "Proposed floor plan. Reply ‘approve’ to save this design."
     payload = {
@@ -188,11 +195,34 @@ def tick(*, render_worker=False):
                 wake(row[0])
             else:
                 deliver(row)
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code in {403, 404}:
+                missing_anchor = (
+                    exc.response.status_code == 404
+                    and exc.response.json().get("code") == 10008
+                )
+                with town.transaction() as q:
+                    if missing_anchor:
+                        q(
+                            "UPDATE discord_deliveries SET anchor=NULL WHERE message=?",
+                            (row[0],),
+                        )
+                    else:
+                        q(
+                            "UPDATE discord_deliveries SET done=-1 WHERE message=?",
+                            (row[0],),
+                        )
+            else:
+                log.warning(
+                    "Discord delivery pending (HTTP %s)", exc.response.status_code
+                )
         except ValueError as exc:
             with town.transaction() as q:
                 rec = q(
                     "SELECT anchor FROM discord_deliveries WHERE message=?", (row[0],)
                 ).fetchone()
+            with town.transaction() as q:
+                q("UPDATE discord_deliveries SET done=-1 WHERE message=?", (row[0],))
             if (
                 rec
                 and rec[0]
@@ -204,8 +234,6 @@ def tick(*, render_worker=False):
                     f"/channels/{row[1]}/messages/{rec[0]}",
                     json={"content": str(exc), "allowed_mentions": {"parse": []}},
                 )
-            with town.transaction() as q:
-                q("UPDATE discord_deliveries SET done=-1 WHERE message=?", (row[0],))
         except Exception as e:
             log.warning("Delivery pending (%s)", type(e).__name__)
 

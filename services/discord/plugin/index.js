@@ -10,7 +10,7 @@ export default {
         return { handled: true };
       }
       try {
-        const response = await fetch("http://127.0.0.1:8914/event", {
+        const response = await fetch(`http://127.0.0.1:${process.env.PORT || "8914"}/event`, {
           method: "POST",
           headers: {"content-type":"application/json","authorization":"Bearer " + process.env.ARCHIMIND_BRIDGE_TOKEN},
           body: JSON.stringify({conversation, message}),
