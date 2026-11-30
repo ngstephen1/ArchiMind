@@ -15,6 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends libx11-6 libxre
 COPY --from=renderer /opt/blender /opt/blender
 RUN /opt/blender/blender -b --factory-startup --python-expr "import bpy, numpy; assert bpy.app.build_options.cycles"
 RUN apt-get update && apt-get install -y --no-install-recommends ghostscript && rm -rf /var/lib/apt/lists/*
+RUN python -m pip install --no-cache-dir discord.py==2.6.4
 COPY src/archimind/ src/archimind/
 COPY scripts/ scripts/
 COPY frontend/realistic_viewer/ frontend/realistic_viewer/
