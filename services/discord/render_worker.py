@@ -20,8 +20,17 @@ def wake(message):
             "DO UPDATE SET retry_at=excluded.retry_at WHERE discord_render_wake.retry_at<=? RETURNING message",
             (message, now + 600, now),
         ).fetchone()
-    if not claimed:
-        return
+        if not claimed:
+            return
+        attempts = q(
+            "INSERT INTO discord_render_attempts VALUES(?,1) ON CONFLICT(message) "
+            "DO UPDATE SET attempts=discord_render_attempts.attempts+1 RETURNING attempts",
+            (message,),
+        ).fetchone()[0]
+    if attempts > 3:
+        raise ValueError(
+            "The render worker could not complete this request after three starts. Your saved revision and preview are available."
+        )
     auth = httpx.get(
         "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token",
         headers={"Metadata-Flavor": "Google"},
@@ -49,6 +58,13 @@ def main():
             return
         while True:
             with town.transaction() as q:
+                # An active worker extends the lease so the gateway never starts a
+                # second billable task just because a healthy HD render takes time.
+                q(
+                    "UPDATE discord_render_wake SET retry_at=? WHERE message IN "
+                    "(SELECT message FROM discord_deliveries WHERE done=0 AND kind='hd')",
+                    (int(time.time()) + 600,),
+                )
                 if not q(
                     "SELECT 1 FROM discord_deliveries WHERE kind='hd' AND done=0"
                 ).fetchone():

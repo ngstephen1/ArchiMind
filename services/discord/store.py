@@ -9,6 +9,7 @@ import uuid
 from archimind.town import service as town
 
 SCHEMA = [
+    "CREATE TABLE IF NOT EXISTS discord_render_attempts (message TEXT PRIMARY KEY, attempts INTEGER NOT NULL)",
     "CREATE TABLE IF NOT EXISTS discord_render_wake (message TEXT PRIMARY KEY, retry_at BIGINT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS discord_drafts (message TEXT PRIMARY KEY, home TEXT NOT NULL)",
     "CREATE TABLE IF NOT EXISTS discord_spaces (thread TEXT PRIMARY KEY, actor TEXT NOT NULL, owner TEXT, project TEXT, challenge TEXT UNIQUE, expires BIGINT, confirm TEXT, candidate TEXT, proposed TEXT, base INTEGER)",
