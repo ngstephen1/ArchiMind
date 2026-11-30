@@ -100,3 +100,70 @@ def test_saved_chair_proposal_and_measurement(tmp_path, monkeypatch):
     say(7, "approve")
     response = say(8, "What changed when I moved the chair?")
     assert "revision 2" in response and "300 mm" in response and "360 mm" in response
+
+
+def test_gateway_restart_recovers_only_a_new_private_approval(tmp_path, monkeypatch):
+    import time
+
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("TOWN_MODE", "local")
+    monkeypatch.setenv("TOWN_DB", str(tmp_path / "town"))
+    store.initialize()
+    thread, actor = "design-thread", "visitor"
+    code = store.browser_confirm(store.invite(thread, actor), "owner")
+    bridge.work(thread, actor, {"id": "link", "content": "confirm " + code})
+    stamp = (int(time.time() * 1000) - 1420070400000) << 22
+    bridge.work(thread, actor, {"id": str(stamp), "content": "propose quiet study"})
+    with town.transaction() as q:
+        q("UPDATE discord_deliveries SET done=1,anchor=?", (str(stamp + 1),))
+    current = {"id": str(stamp + 2), "content": "approve", "author": {"id": actor}}
+    monkeypatch.setattr(delivery, "discord", lambda *args: [current])
+    recovered = []
+
+    def process(t, m):
+        recovered.append((t, m))
+        return bridge.work(t, actor, current)
+
+    monkeypatch.setattr(delivery, "process", process)
+    current["author"]["id"] = "someone else"
+    delivery.recover_approvals()
+    assert not recovered
+    current["author"]["id"] = actor
+    delivery.recover_approvals()
+    delivery.recover_approvals()
+    assert recovered == [(thread, current["id"])]
+
+
+def test_photo_review_requires_owner_dimensions_and_source(tmp_path, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setenv("TOWN_MODE", "local")
+    monkeypatch.setenv("TOWN_DB", str(tmp_path / "town"))
+    store.initialize()
+    code = store.browser_confirm(store.invite("thread", "actor"), "owner")
+    bridge.work("thread", "actor", {"id": "link", "content": "confirm " + code})
+
+    def check(actor, text):
+        return bridge.work("thread", actor, {"id": "review", "content": text})
+
+    assert "measured" in check("actor", "review photos")
+    with pytest.raises(town.Problem):
+        check("someone else", "review photos 3 x 4 m")
+    assert "Attach" in check("actor", "review photos 3 x 4 m")
+    with town.transaction() as q:
+        _, project, _ = store.binding(q, "thread", "actor")
+        q("INSERT INTO discord_photos VALUES(?,?,?)", (project, "source", b"sample"))
+    requests = []
+
+    def analyze(data):
+        requests.append(data)
+        return {
+            "furniture": [{"label": "writing desk", "photo": 1}],
+            "uncertainty": "Scale is approximate.",
+        }
+
+    monkeypatch.setattr(bridge.photo_layout, "draft", analyze)
+    assert "writing desk (photo 1)" in check("actor", "review photos 3 x 4 m")
+    check("actor", "review photos 3 x 4 m")
+    assert (
+        len(requests) == 1 and requests[0]["width"] == 3 and requests[0]["depth"] == 4
+    )
