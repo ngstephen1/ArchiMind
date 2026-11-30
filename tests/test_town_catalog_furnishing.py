@@ -306,7 +306,14 @@ def test_named_salon_capacity_gap_survives_unrelated_room_lock():
 
 
 @pytest.mark.parametrize(
-    "qualifier", ["if possible", "if  possible", "when possible", "where feasible"]
+    "qualifier",
+    [
+        "if possible",
+        "if  possible",
+        "if\u00a0possible",
+        "when possible",
+        "where feasible",
+    ],
 )
 def test_preferred_six_seats_accepts_four_seat_salon_fallback(qualifier):
     from archimind.town.brief_review import requirement_controls

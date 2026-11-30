@@ -582,9 +582,9 @@ def _normalize_table_ends(text):
 
 
 NAMED_TABLE_PREFERENCE = (
-    r"(?:(?:if|when|where)[ \t]+(?:at[ \t]+all[ \t]+)?"
-    r"(?:possible|practical|feasible|space[ \t]+(?:allows|permits)|it[ \t]+fits)"
-    r"|as[ \t]+a[ \t]+preference)\b"
+    r"(?:(?:if|when|where)[^\S\r\n]+(?:at[^\S\r\n]+all[^\S\r\n]+)?"
+    r"(?:possible|practical|feasible|space[^\S\r\n]+(?:allows|permits)|it[^\S\r\n]+fits)"
+    r"|as[^\S\r\n]+a[^\S\r\n]+preference)\b"
 )
 
 
