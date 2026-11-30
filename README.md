@@ -1406,3 +1406,5 @@ Requirements & Architecture assignment remains outside this development work.
   <sub>Define carefully. Validate explicitly. Build incrementally.</sub><br />
   <sub><a href="docs/assets/README.md">Artwork &amp; logo credits</a> · <a href="#overview">Back to top ↑</a></sub>
 </p>
+
+The [Discord design pilot](services/discord/README.md) connects private design threads to saved Town projects.

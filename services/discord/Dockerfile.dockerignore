@@ -1,0 +1,15 @@
+**
+!src/
+!src/archimind/
+!src/archimind/**
+!scripts/
+!scripts/*.py
+!scripts/town_client_print.css
+!services/
+!services/discord/
+!services/discord/**
+!frontend/
+!frontend/realistic_viewer/
+!frontend/realistic_viewer/**
+**/node_modules
+**/__pycache__

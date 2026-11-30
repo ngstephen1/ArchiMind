@@ -1,0 +1,13 @@
+{
+  "id": "archimind-discord",
+  "name": "ArchiMind Town",
+  "description": "Route the Discord pilot to Town's private design service.",
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  },
+  "activation": {
+    "onStartup": true
+  }
+}
