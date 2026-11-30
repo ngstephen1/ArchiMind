@@ -44,7 +44,8 @@ def wake(message):
         json={},
         timeout=20,
     )
-    result.raise_for_status()
+    if result.is_error:
+        raise RuntimeError(f"Render worker launch returned HTTP {result.status_code}")
 
 
 def main():

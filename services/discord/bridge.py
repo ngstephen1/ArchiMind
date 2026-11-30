@@ -61,7 +61,7 @@ def send(channel, text, nonce):
     )
 
 
-def intake(message, project):
+def intake(message, project, thread):
     attachments = message.get("attachments", [])
     if len(attachments) != 1:
         raise town.Problem("Upload one room photo at a time.")
@@ -94,7 +94,7 @@ def intake(message, project):
         )
         q(
             "INSERT INTO discord_photo_sources VALUES(?,?,?) ON CONFLICT(project,digest) DO NOTHING",
-            (project, digest, message["id"]),
+            (project, digest, thread + "/" + message["id"]),
         )
     return "Saved the room photo as a private reference. Which furniture must stay? To send up to three photos to OpenAI for a furniture inventory, type ‘review photos 3 x 4 m’ with your measured width and depth."
 
@@ -105,7 +105,9 @@ def guest(actor, text):
     with town.transaction() as q:
         now = int(time.time())
         q("DELETE FROM discord_usage WHERE at<?", (now - 86400,))
-        count = q("SELECT count(*) FROM discord_usage").fetchone()[0]
+        count = q(
+            "SELECT count(*) FROM discord_usage WHERE actor<>'photo-review' AND actor NOT LIKE 'link:%'"
+        ).fetchone()[0]
         last = q(
             "SELECT max(at) FROM discord_usage WHERE actor=?", (actor,)
         ).fetchone()[0]
@@ -190,8 +192,8 @@ def work(thread, actor, message):
         sources = [
             f"Photo {i}: "
             + (
-                f"https://discord.com/channels/{os.getenv('DISCORD_ALLOWED_GUILD_IDS')}/{thread}/{message_id}"
-                if message_id
+                f"https://discord.com/channels/{os.getenv('DISCORD_ALLOWED_GUILD_IDS')}/{message_id}"
+                if message_id and "/" in message_id
                 else f"saved reference {digest[:8]}"
             )
             for i, (_, message_id, digest) in enumerate(rows, 1)
@@ -205,7 +207,19 @@ def work(thread, actor, message):
         return answer
     design_request = re.search(
         r"\b(?:design|propose|create|arrange|rearrange|add|move|make|seat)\b", folded
-    ) and not folded.startswith(("why ", "what changed", "how far", "what did"))
+    ) and not folded.startswith(
+        (
+            "why ",
+            "how much",
+            "how far",
+            "how many",
+            "what changed",
+            "what did",
+            "does ",
+            "is ",
+            "will ",
+        )
+    )
     if (
         not design_request
         and not message.get("attachments")
@@ -371,7 +385,7 @@ def work(thread, actor, message):
         if answer is not None:
             q("INSERT INTO discord_receipts VALUES(?,?,?)", (msg, thread, answer))
             return answer
-    return intake(message, project)
+    return intake(message, project, thread)
 
 
 def process(channel, msg):
@@ -403,10 +417,10 @@ def process(channel, msg):
         with town.transaction() as q:
             now = int(time.time())
             pending = q(
-                "SELECT thread FROM discord_spaces WHERE actor=? AND owner IS NULL AND expires>? ORDER BY expires DESC LIMIT 1",
+                "SELECT thread,challenge FROM discord_spaces WHERE actor=? AND owner IS NULL AND expires>? ORDER BY expires DESC LIMIT 1",
                 (actor, now),
             ).fetchone()
-            if pending:
+            if pending and pending[1]:
                 return f"Continue linking Town in your private thread: <#{pending[0]}>."
             key = "link:" + actor
             if (
@@ -419,26 +433,29 @@ def process(channel, msg):
                 return "You have started three links this hour. Continue in your existing private thread or try again later."
             q("INSERT INTO discord_usage VALUES(?,?)", (key, now))
         # Only invite the requester; disable member invites on the new private thread.
-        t = discord(
-            "POST",
-            f"/channels/{parent}/threads",
-            json={
-                "name": "ArchiMind design",
-                "type": 12,
-                "invitable": False,
-                "auto_archive_duration": 1440,
-            },
-        )
-        if (
-            t.get("type") != 12
-            or t.get("parent_id") != parent
-            or t["thread_metadata"].get("invitable", True)
-        ):
-            raise town.Problem(
-                "Discord did not create the requested private thread.", 503
+        if pending:
+            tid = pending[0]
+        else:
+            t = discord(
+                "POST",
+                f"/channels/{parent}/threads",
+                json={
+                    "name": "ArchiMind design",
+                    "type": 12,
+                    "invitable": False,
+                    "auto_archive_duration": 1440,
+                },
             )
-        tid = t["id"]
-        discord("PUT", f"/channels/{tid}/thread-members/{actor}")
+            if (
+                t.get("type") != 12
+                or t.get("parent_id") != parent
+                or t["thread_metadata"].get("invitable", True)
+            ):
+                raise town.Problem(
+                    "Discord did not create the requested private thread.", 503
+                )
+            tid = t["id"]
+            discord("PUT", f"/channels/{tid}/thread-members/{actor}")
         token = store.invite(tid, actor)
         send(
             tid,
