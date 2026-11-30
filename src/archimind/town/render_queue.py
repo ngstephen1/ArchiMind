@@ -63,7 +63,10 @@ def _paths(snapshot, blender):
         *FRONTEND.parent.joinpath("src").glob("*.js"),
         *ROOT.joinpath("src/archimind/_viewer_assets/packs").glob("*.json"),
     ]
-    config = hashlib.sha256()
+    printer = os.getenv("TOWN_PDF_PRINTER")
+    if printer:
+        sources.append(SCRIPTS / "town_client_print.css")
+    config = hashlib.sha256((printer or "").encode())
     for path in sorted(sources):
         config.update(path.relative_to(ROOT).as_posix().encode())
         config.update(hashlib.sha256(path.read_bytes()).digest())
@@ -312,7 +315,18 @@ def _run(key, snapshot, blender, stage, directory):
                 page = board / "index.html"
                 pdf = out / "Client-Book.pdf"
                 if printer:
-                    print_args = [printer, "--optimize-images", str(page), str(pdf)]
+                    print_args = [
+                        printer,
+                        "--stylesheet",
+                        SCRIPTS / "town_client_print.css",
+                        "--optimize-images",
+                        "--dpi",
+                        "144",
+                        "--jpeg-quality",
+                        "77",
+                        page,
+                        pdf,
+                    ]
                 else:
                     print_args = [
                         chrome,

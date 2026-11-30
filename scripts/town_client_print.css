@@ -1,0 +1,15 @@
+/* Use physical page units for the PDF worker's A3 room sheets. */
+@media print {
+  .client-book section .grid figure img {
+    width: 100%;
+    height: 76mm;
+    object-fit: contain;
+  }
+  .client-book section .grid svg:not([aria-label="Dimensioned home plan"]) {
+    height: 68mm;
+    max-height: 68mm;
+  }
+  .client-book .compare .ink {
+    clip: rect(0, 177mm, 200mm, 0);
+  }
+}
