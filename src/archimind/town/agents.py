@@ -228,7 +228,6 @@ def coordinate(req, previous, interpret, emit):
                 progress(kind, artifact)
 
             homes = generate(draft_brief, previous, on_progress=layout_progress)
-            emit("C", "completed", "Furnishing complete", {"candidates": len(homes)})
         if use_catalog or required_furniture:
             for home in homes:
                 furnishing.furnish_draft(
@@ -242,13 +241,16 @@ def coordinate(req, previous, interpret, emit):
                     ),
                     missing_dining=missing_dining,
                 )
-                progress("Furnished candidate", home)
+                if not style_only:
+                    progress("Furnished candidate", home)
             emit(
                 "B",
                 "completed",
                 "Fit verified catalog furniture",
                 {"proposals": [h["evidence"]["furniture_catalog"] for h in homes]},
             )
+        if not style_only:
+            emit("C", "completed", "Furnishing complete", {"candidates": len(homes)})
         for h in homes:
             rooms = {p["design"]["room"]["id"]: p["design"]["room"] for p in h["rooms"]}
             if "salon" not in rooms:

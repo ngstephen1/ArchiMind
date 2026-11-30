@@ -768,8 +768,10 @@ def requirement_controls(
             if alternative:
                 start = preferred.end() + alternative.end()
                 if fallback := NAMED_SINGLE_TABLE.match(dining, start):
-                    totals.add(_allocation_count(fallback["count"]))
-                    dining = dining[: preferred.start()] + dining[start:]
+                    fallback_text = dining[start:]
+                    if not fallback[0].startswith("seat "):
+                        fallback_text = "seat " + fallback_text
+                    dining = dining[: preferred.start()] + fallback_text
     program, _ = salon_choice(message)
     saved_salon = any(
         part["design"]["room"]["id"] == "salon"
