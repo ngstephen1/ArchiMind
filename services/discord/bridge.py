@@ -133,9 +133,9 @@ def guest(actor, text):
 
 def work(thread, actor, message):
     msg = message["id"]
-    text = message.get("content", "").strip()
+    text = " ".join(message.get("content", "").split())
     # Town's existing live worker interprets free-form briefs outside the save transaction.
-    folded = " ".join(text.casefold().split())
+    folded = text.casefold()
     chair_command = re.fullmatch(
         r"(?:move|pull|slide) (?:the |this )?(?:bedroom )?(?:desk )?chair (?:back )?(?:30 ?cm|300 ?mm|0\.3 ?m) away from the desk[.!]?",
         folded,

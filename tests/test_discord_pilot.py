@@ -96,7 +96,7 @@ def test_saved_chair_proposal_and_measurement(tmp_path, monkeypatch):
         return bridge.work("private", "tester", {"id": str(i), "content": text})
 
     say(1, "confirm " + code)
-    say(2, "propose quiet study")
+    say(2, "propose\nquiet study")
     with town.transaction() as q:
         q("UPDATE discord_deliveries SET done=1,anchor=message WHERE message='2'")
     say(3, "approve")
