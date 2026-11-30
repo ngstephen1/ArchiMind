@@ -2112,3 +2112,12 @@ def test_required_verification_before_finalizing_is_still_a_site_question():
         None,
     )
     assert any("measured on site" in q for q in questions)
+
+
+def test_wrapped_passage_keeps_its_width_and_separate_negation():
+    from archimind.town.brief_review import _circulation_text, _widths
+
+    assert set(
+        _widths(_circulation_text("Do not change the bedroom.\nKeep a 90 cm\npassage."))
+    ) == {0.9}
+    assert not _widths(_circulation_text("Do not use a 90 cm\npassage."))

@@ -310,9 +310,9 @@ COORDINATED_OPENING = re.compile(
 
 def _join_wrapped_qualifiers(message):
     """Keep a line-wrapped location or scope qualifier with its requirement."""
-    for allocations in (SAME_TABLE_ENDS, SEPARATE_TABLE_COUNTS):
+    for phrase in (SAME_TABLE_ENDS, SEPARATE_TABLE_COUNTS, re.compile(WIDTH)):
         message = re.sub(
-            allocations.pattern,
+            phrase.pattern,
             lambda match: re.sub(r"[ \t]*\r?\n[ \t]*", " ", match[0]),
             message,
             flags=re.IGNORECASE,
