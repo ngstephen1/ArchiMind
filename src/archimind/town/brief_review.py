@@ -250,13 +250,15 @@ HOME_TABLE_FOLLOWUP = re.compile(
     r"\s+(?:at|around) " + ONE_TABLE + r"\b"
 )
 SALON_ACTION = (
-    r"\b(?:include|add|use|with) (?:a |the )?(?:(?:separate|dedicated|additional) )?"
-    r"formal salon\b"
+    r"\b(?:include|add|keep|use|with) (?:a |the )?(?:(?:separate|dedicated|additional) )?"
+    r"formal salon\b(?=\s*(?:$|[.,;!?])|"
+    r"\s+(?:and|or|for|with|beside|near|close to|next to|far from|away from|"
+    r"between|opposite|adjacent to|in|on|please)\b)"
 )
 SALON_EXCLUSION = (
     r"\s*(?:please\s+)?(?:avoid|exclude|omit|skip|do not (?:include|add)|"
     r"don['’]t (?:include|add))\s+(?:(?:a|the)\s+)?"
-    r"(?:plan\s+with\s+(?:(?:a|the)\s+)?)?"
+    r"(?:(?:layout|plan)\s+with\s+(?:(?:a|the)\s+)?)?"
     r"(?:(?:separate|dedicated|additional)\s+)?formal salon\b"
 )
 SALON_ONLY = r"(?:a\s+)?formal salon(?:,?\s+please)?[.!;]?"
@@ -273,6 +275,10 @@ SALON_DECLINE = (
 )
 STATEMENT_BREAK = r"(?<=[.!?])\s+|(?<=;)\s*|\n+"
 INDEPENDENT_ACTION = r"(?:keep|use|provide|maintain|reserve|prefer|add|include|seat|preserve|move|leave)\b"
+SALON_EXCLUSION_END = (
+    r"\s*(?:$|[.,;!?]|(?:please|instead|for now|after all|this time|today)\b"
+    r"|(?:and|or)\s+(?:please\s+)?" + INDEPENDENT_ACTION + r")"
+)
 PROVIDER_STATEMENT_BREAK = (
     r"(?<=[.!?])\s+|(?<=;)\s*|\n+(?=\s*(?:and\s+)?(?:please\s+)?"
     + INDEPENDENT_ACTION
@@ -308,8 +314,14 @@ COORDINATED_OPENING = re.compile(
 )
 
 
+def _horizontal_spacing(message):
+    """Normalize horizontal whitespace for matching while retaining line boundaries."""
+    return re.sub(r"[^\S\r\n]+", " ", message)
+
+
 def _join_wrapped_qualifiers(message):
     """Keep a line-wrapped location or scope qualifier with its requirement."""
+    message = _horizontal_spacing(message)
     for allocations in (SAME_TABLE_ENDS, SEPARATE_TABLE_COUNTS):
         message = re.sub(
             allocations.pattern,
@@ -382,19 +394,19 @@ def salon_choice(message):
         wrapped_condition = not following.rstrip().endswith(
             (".", "?", "!", ";")
         ) and re.match(CONDITIONAL_CONTINUATION, continuation.lower())
-        exclusion = re.match(SALON_EXCLUSION, sentence.lower())
+        normalized = _horizontal_spacing(sentence).lower()
+        exclusion = re.match(SALON_EXCLUSION, normalized)
         if (
             exclusion
             and not conditional_correction
-            and not re.match(
-                CONDITIONAL_CONTINUATION, sentence[exclusion.end() :].lower()
-            )
+            and re.match(SALON_EXCLUSION_END, normalized[exclusion.end() :])
+            and not re.match(CONDITIONAL_CONTINUATION, normalized[exclusion.end() :])
         ):
             decision = False
             statement = sentence.strip()
         elif (
             not conditional_correction
-            and re.match(SALON_DECLINE, sentence.lower())
+            and re.match(SALON_DECLINE, normalized)
             and (
                 re.search(r"\bsalon\b|" + FIVE_STANDARD_ROOMS, sentence, re.IGNORECASE)
                 or (decision is True and previous == statement)
@@ -403,7 +415,7 @@ def salon_choice(message):
             decision = False
             statement = sentence.strip()
         elif not exclusion and (
-            re.fullmatch(SALON_ONLY, sentence.strip().lower())
+            re.fullmatch(SALON_ONLY, normalized.strip())
             or any(
                 re.search(SALON_ACTION, clause)
                 for clause in _affirmative_clauses(sentence)
@@ -996,7 +1008,7 @@ def requirement_controls(
                 + r"\s*,?\s+and\s+(?:the\s+)?"
                 + dining_room
                 + r"\b",
-                arrangement,
+                re.sub(r"^\s*(?:two|2) (?:dining )?tables in\s+", "", arrangement),
             )
             room_names = [place[1] for place in named_places]
             if named_pair:
@@ -1004,7 +1016,17 @@ def requirement_controls(
             names_both_rooms = any("salon" in name for name in room_names) and any(
                 "kitchen" in name for name in room_names
             )
-            if named_places and not names_both_rooms:
+            if (
+                (reviewed_program or previous is not None)
+                and names_both_rooms
+                and not salon
+            ):
+                questions.append(
+                    "The brief splits dining between the salon and kitchen-dining room, "
+                    "but the five-room program has no salon. Confirm the six-room program "
+                    "or revise the seating locations."
+                )
+            elif named_places and not names_both_rooms:
                 location = named_places[0]
         if not location and not shared_seats:
             location = re.search(
@@ -1164,10 +1186,11 @@ def requirement_controls(
     elif widths:
         passage = next(iter(widths))
     if evaluate_passage:
-        for match in REJECTED_WIDTH.finditer(message):
+        spaced_message = _horizontal_spacing(message)
+        for match in REJECTED_WIDTH.finditer(spaced_message):
             # Keep the negation inside "will not fit" intact, while checking
             # whether the client actually asserts the objection.
-            scope = _width_objection_scope(message[: match.start()])
+            scope = _width_objection_scope(spaced_message[: match.start()])
             if scope == "question":
                 questions.append(
                     "What clear opening and operating width have you measured on site? "
@@ -1305,7 +1328,7 @@ def _statement(message, pattern, accepts, *, separator=STATEMENT_BREAK):
     for sentence in re.split(separator, message.strip(), flags=re.I):
         if (
             sentence
-            and re.search(pattern, sentence, re.IGNORECASE)
+            and re.search(pattern, _horizontal_spacing(sentence), re.IGNORECASE)
             and accepts(sentence)
         ):
             return sentence.strip()
@@ -1637,7 +1660,7 @@ def provider_brief(message, brief):
         flags=re.IGNORECASE,
     ):
         clause = statement.strip()
-        normalized = clause.lower()
+        normalized = _horizontal_spacing(clause).lower()
         if re.fullmatch(passage, normalized) and _widths(normalized) == {
             brief.passage_m
         }:

@@ -2112,3 +2112,131 @@ def test_required_verification_before_finalizing_is_still_a_site_question():
         None,
     )
     assert any("measured on site" in q for q in questions)
+
+
+@pytest.mark.parametrize("space", [" ", "  ", "\t", "\u00a0"])
+def test_program_and_seating_keep_meaning_and_source_across_spacing(space):
+    exclusion = "Keep the five standard rooms. Avoid a layout with a formal salon."
+    phrase = exclusion.replace(" ", space)
+    requested, questions = requirement_controls(
+        Brief(compare_tradeoffs=True), phrase, None
+    )
+    assert not requested.formal_salon and not questions
+
+    phrase = "Keep the formal salon, but skip the formal salon rug.".replace(" ", space)
+    requested, questions = requirement_controls(
+        Brief(compare_tradeoffs=True), phrase, None
+    )
+    assert requested.formal_salon and not questions
+    assert {
+        "requirement": "Formal salon",
+        "origin": "brief",
+        "statement": phrase.split(",", 1)[0],
+    } in review_summary(requested, message=phrase)["sources"]
+
+    phrase = (
+        "Two hosts and four guests will have dinner at a restaurant table. "
+        "Four seats in the salon. Two seats in the kitchen."
+    ).replace(" ", space)
+    requested, questions = requirement_controls(
+        Brief(compare_tradeoffs=True, formal_salon=True, split_dining=True),
+        phrase,
+        None,
+    )
+    assert not questions and requested.dining_seats == 6 and requested.split_dining
+    assert {
+        "requirement": "6 dining places across two tables",
+        "origin": "brief",
+        "statement": phrase.split(".", 1)[1].lstrip(),
+    } in review_summary(requested, message=phrase)["sources"]
+
+
+@pytest.mark.parametrize("space", [" ", "  ", "\t", "\u00a0"])
+def test_object_clearance_stays_pending_across_spacing(space):
+    phrase = f"Keep a passage of{space}at least 90 cm between the sofa and cabinet."
+    requested, questions = requirement_controls(
+        Brief(compare_tradeoffs=True), phrase, None
+    )
+    assert requested.passage_m == 0.6
+    assert any("90 cm clearance between specific objects" in text for text in questions)
+
+    phrase = "Keep a 90 cm clear passage.".replace(" ", space)
+    requested, questions = requirement_controls(
+        Brief(compare_tradeoffs=True), phrase, None
+    )
+    assert not questions and requested.passage_m == 0.9
+    assert {
+        "requirement": "0.9 m modeled passage",
+        "origin": "brief",
+        "statement": phrase,
+    } in review_summary(requested, message=phrase)["sources"]
+
+
+def test_salon_exclusion_before_an_independent_instruction_checks_the_control():
+    settings = Brief(compare_tradeoffs=True, formal_salon=True)
+    _, questions = requirement_controls(
+        settings, "Avoid a formal salon and keep the study quiet.", None
+    )
+    assert any("clearing the formal salon control" in item for item in questions)
+
+
+def test_salon_location_qualifier_keeps_the_explicit_room_request():
+    result, questions = requirement_controls(
+        Brief(compare_tradeoffs=True),
+        "Include a formal salon close to the kitchen. Four seats in the salon.",
+        None,
+    )
+    assert not questions and result.formal_salon and result.dining_seats == 4
+
+
+def test_optional_bare_split_does_not_override_required_single_table():
+    result, questions = requirement_controls(
+        Brief(compare_tradeoffs=True, formal_salon=True),
+        "Seat four at one table. If possible, seat six across two tables.",
+        None,
+    )
+    assert not questions and result.dining_seats == 4 and not result.split_dining
+
+
+def test_next_door_reference_does_not_add_a_salon():
+    result, questions = requirement_controls(
+        Brief(compare_tradeoffs=True),
+        "Keep the five standard rooms. Use the formal salon next door as inspiration.",
+        None,
+    )
+    assert not questions and not result.formal_salon
+
+
+@pytest.mark.parametrize("space", [" ", "  "])
+def test_split_dining_allows_two_rooms_after_the_same_in(space):
+    result, questions = requirement_controls(
+        Brief(compare_tradeoffs=True, formal_salon=True, split_dining=True),
+        "Seat six people split across two tables in the formal salon and kitchen-dining room.".replace(
+            " ", space
+        ),
+        None,
+    )
+    assert not questions and result.dining_seats == 6 and result.split_dining
+
+
+def test_named_split_dining_requires_both_rooms_even_if_kitchen_can_seat_everyone():
+    _, questions = requirement_controls(
+        Brief(compare_tradeoffs=True, service_layout=True, split_dining=True),
+        "Seat four people split across two tables in the formal salon and kitchen-dining room.",
+        None,
+    )
+    assert any("five-room program has no salon" in item for item in questions)
+
+
+def test_saved_service_layout_keeps_named_dining_rooms_in_review():
+    previous = {
+        "rooms": [],
+        "service_layout": True,
+        "evidence": {"comparison": {"split_dining": True}},
+    }
+    _, questions = requirement_controls(
+        Brief(),
+        "Seat four people split across two tables in the formal salon and kitchen-dining room.",
+        previous,
+    )
+    assert any("five-room program has no salon" in item for item in questions)
