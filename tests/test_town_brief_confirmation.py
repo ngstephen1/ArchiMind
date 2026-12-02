@@ -2226,3 +2226,17 @@ def test_named_split_dining_requires_both_rooms_even_if_kitchen_can_seat_everyon
         None,
     )
     assert any("five-room program has no salon" in item for item in questions)
+
+
+def test_saved_service_layout_keeps_named_dining_rooms_in_review():
+    previous = {
+        "rooms": [],
+        "service_layout": True,
+        "evidence": {"comparison": {"split_dining": True}},
+    }
+    _, questions = requirement_controls(
+        Brief(),
+        "Seat four people split across two tables in the formal salon and kitchen-dining room.",
+        previous,
+    )
+    assert any("five-room program has no salon" in item for item in questions)

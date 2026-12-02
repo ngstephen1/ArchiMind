@@ -1016,7 +1016,11 @@ def requirement_controls(
             names_both_rooms = any("salon" in name for name in room_names) and any(
                 "kitchen" in name for name in room_names
             )
-            if reviewed_program and names_both_rooms and not salon:
+            if (
+                (reviewed_program or previous is not None)
+                and names_both_rooms
+                and not salon
+            ):
                 questions.append(
                     "The brief splits dining between the salon and kitchen-dining room, "
                     "but the five-room program has no salon. Confirm the six-room program "
