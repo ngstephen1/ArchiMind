@@ -59,3 +59,10 @@ Town runs five design tasks in parallel. OpenAI interprets briefs and reviews de
 ## Project status
 
 Hosted Town passed a two-account test for sign-in, saved edits and project isolation. The conference preview is public. The final designer handoff awaits owner rehearsal and release sign-off. The surveyed-bedroom study separately awaits current field measurements. [Hosted acceptance](https://github.com/ngstephen1/ArchiMind/issues/66) · [Release tracker](https://github.com/ngstephen1/ArchiMind/issues/54) · [Residential milestone](https://github.com/ngstephen1/ArchiMind/milestone/6)
+
+## Credits
+
+- **Project team:** [Nguyen Phan Nguyen](https://github.com/ngstephen1) and [Hieu Quang Ngo](https://github.com/hieungovt) built ArchiMind for ADS 5984, Agentic AI in Practice, at Virginia Tech.
+- **Course guidance:** Thank you to [Professor Scott Mutchler (@smutchle)](https://github.com/smutchle) for teaching the course and guiding the project.
+- **Furniture and materials:** Amazon.com and the [Amazon Berkeley Objects team](src/archimind/_viewer_assets/furniture/ABO_SOURCE_README.md) for catalog data and furniture models, including the Belaya desk. Eric Chadwick and Wayfair for the [Sheen Chair model](src/archimind/_viewer_assets/furniture/README.md). Poly Haven and ambientCG artists for the [3D models, materials and environment assets](src/archimind/_viewer_assets/packs/THIRD_PARTY_NOTICES.txt).
+- **Open source:** Thanks to the communities behind Three.js, Blender, LangGraph, LangChain and OpenClaw, and to [Ran Li](https://github.com/ryannli) for the Spoken World recorder adapted in the viewer. See the [third-party notices](src/archimind/_viewer_assets/THIRD_PARTY_NOTICES.txt) for details.
