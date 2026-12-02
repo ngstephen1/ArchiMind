@@ -1016,7 +1016,13 @@ def requirement_controls(
             names_both_rooms = any("salon" in name for name in room_names) and any(
                 "kitchen" in name for name in room_names
             )
-            if named_places and not names_both_rooms:
+            if names_both_rooms and not salon:
+                questions.append(
+                    "The brief splits dining between the salon and kitchen-dining room, "
+                    "but the five-room program has no salon. Confirm the six-room program "
+                    "or revise the seating locations."
+                )
+            elif named_places and not names_both_rooms:
                 location = named_places[0]
         if not location and not shared_seats:
             location = re.search(

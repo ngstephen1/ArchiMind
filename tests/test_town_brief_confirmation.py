@@ -2217,3 +2217,12 @@ def test_split_dining_allows_two_rooms_after_the_same_in(space):
         None,
     )
     assert not questions and result.dining_seats == 6 and result.split_dining
+
+
+def test_named_split_dining_requires_both_rooms_even_if_kitchen_can_seat_everyone():
+    _, questions = requirement_controls(
+        Brief(compare_tradeoffs=True, service_layout=True, split_dining=True),
+        "Seat four people split across two tables in the formal salon and kitchen-dining room.",
+        None,
+    )
+    assert any("five-room program has no salon" in item for item in questions)
