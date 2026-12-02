@@ -251,7 +251,7 @@ HOME_TABLE_FOLLOWUP = re.compile(
 )
 SALON_ACTION = (
     r"\b(?:include|add|keep|use|with) (?:a |the )?(?:(?:separate|dedicated|additional) )?"
-    r"formal salon\b(?=\s*(?:$|[.,;!?])|\s+(?:and|or|for|with|beside|near|away|in|on|please)\b)"
+    r"formal salon\b(?=\s*(?:$|[.,;!?])|\s+(?:and|or|for|with|beside|near|close|next|far|away|between|opposite|adjacent|in|on|please)\b)"
 )
 SALON_EXCLUSION = (
     r"\s*(?:please\s+)?(?:avoid|exclude|omit|skip|do not (?:include|add)|"
@@ -260,9 +260,6 @@ SALON_EXCLUSION = (
     r"(?:(?:separate|dedicated|additional)\s+)?formal salon\b"
 )
 SALON_ONLY = r"(?:a\s+)?formal salon(?:,?\s+please)?[.!;]?"
-SALON_EXCLUSION_END = (
-    r"\s*(?:$|[.,;!?]|(?:please|instead|for now|after all|this time|today)\b)"
-)
 FIVE_STANDARD_ROOMS = r"\b(?:keep|use) (?:the )?five standard rooms\b"
 SALON_DECLINE = (
     r"\s*(?:(?:actually|no),\s*){0,2}"
@@ -276,6 +273,10 @@ SALON_DECLINE = (
 )
 STATEMENT_BREAK = r"(?<=[.!?])\s+|(?<=;)\s*|\n+"
 INDEPENDENT_ACTION = r"(?:keep|use|provide|maintain|reserve|prefer|add|include|seat|preserve|move|leave)\b"
+SALON_EXCLUSION_END = (
+    r"\s*(?:$|[.,;!?]|(?:please|instead|for now|after all|this time|today)\b"
+    r"|(?:and|or)\s+(?:please\s+)?" + INDEPENDENT_ACTION + r")"
+)
 PROVIDER_STATEMENT_BREAK = (
     r"(?<=[.!?])\s+|(?<=;)\s*|\n+(?=\s*(?:and\s+)?(?:please\s+)?"
     + INDEPENDENT_ACTION
@@ -902,10 +903,7 @@ def requirement_controls(
             "Each modeled table has four places. Revise the requested split."
         )
 
-    shared = (
-        r"\s*,?\s+(?:(?:to be )?(?:split|shared|divided) (?:between|across)\b"
-        r"|(?:between|across)\s+(?=(?:two|2) (?:dining )?tables\b))"
-    )
+    shared = r"\s*,?\s+(?:to be )?(?:split|shared|divided) (?:between|across)\b"
     requested_split = bool(per_table) or bool(re.search(r"\bsplit dining\b", dining))
 
     parties = [
@@ -976,9 +974,7 @@ def requirement_controls(
         + r"|\bseat(?:ing)?\s+"
         + COUNT
         + PARTY
-        + r"|\bseat\s+"
-        + COUNT
-        + rf"(?={shared})|(?:"
+        + r"|(?:"
         + COUNT
         + PARTY
         + r"|\bseat\s+"
@@ -1010,7 +1006,7 @@ def requirement_controls(
                 + r"\s*,?\s+and\s+(?:the\s+)?"
                 + dining_room
                 + r"\b",
-                re.sub(r"^\s*(?:two|2) (?:dining )?tables in\s+", "", arrangement),
+                arrangement,
             )
             room_names = [place[1] for place in named_places]
             if named_pair:

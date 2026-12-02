@@ -2135,8 +2135,8 @@ def test_program_and_seating_keep_meaning_and_source_across_spacing(space):
     } in review_summary(requested, message=phrase)["sources"]
 
     phrase = (
-        "We have dinner for eight at a restaurant. Seat six across two dining "
-        "tables in the formal salon and kitchen-dining room."
+        "Two hosts and four guests will have dinner at a restaurant table. "
+        "Four seats in the salon. Two seats in the kitchen."
     ).replace(" ", space)
     requested, questions = requirement_controls(
         Brief(compare_tradeoffs=True, formal_salon=True, split_dining=True),
@@ -2170,3 +2170,29 @@ def test_object_clearance_stays_pending_across_spacing(space):
         "origin": "brief",
         "statement": phrase,
     } in review_summary(requested, message=phrase)["sources"]
+
+
+def test_salon_exclusion_before_an_independent_instruction_checks_the_control():
+    settings = Brief(compare_tradeoffs=True, formal_salon=True)
+    _, questions = requirement_controls(
+        settings, "Avoid a formal salon and keep the study quiet.", None
+    )
+    assert any("clearing the formal salon control" in item for item in questions)
+
+
+def test_salon_location_qualifier_keeps_the_explicit_room_request():
+    result, questions = requirement_controls(
+        Brief(compare_tradeoffs=True),
+        "Include a formal salon close to the kitchen. Four seats in the salon.",
+        None,
+    )
+    assert not questions and result.formal_salon and result.dining_seats == 4
+
+
+def test_optional_bare_split_does_not_override_required_single_table():
+    result, questions = requirement_controls(
+        Brief(compare_tradeoffs=True, formal_salon=True),
+        "Seat four at one table. If possible, seat six across two tables.",
+        None,
+    )
+    assert not questions and result.dining_seats == 4 and not result.split_dining
