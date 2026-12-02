@@ -251,7 +251,9 @@ HOME_TABLE_FOLLOWUP = re.compile(
 )
 SALON_ACTION = (
     r"\b(?:include|add|keep|use|with) (?:a |the )?(?:(?:separate|dedicated|additional) )?"
-    r"formal salon\b(?=\s*(?:$|[.,;!?])|\s+(?:and|or|for|with|beside|near|close|next|far|away|between|opposite|adjacent|in|on|please)\b)"
+    r"formal salon\b(?=\s*(?:$|[.,;!?])|"
+    r"\s+(?:and|or|for|with|beside|near|close to|next to|far from|away from|"
+    r"between|opposite|adjacent to|in|on|please)\b)"
 )
 SALON_EXCLUSION = (
     r"\s*(?:please\s+)?(?:avoid|exclude|omit|skip|do not (?:include|add)|"
@@ -1006,7 +1008,7 @@ def requirement_controls(
                 + r"\s*,?\s+and\s+(?:the\s+)?"
                 + dining_room
                 + r"\b",
-                arrangement,
+                re.sub(r"^\s*(?:two|2) (?:dining )?tables in\s+", "", arrangement),
             )
             room_names = [place[1] for place in named_places]
             if named_pair:

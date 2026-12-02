@@ -2196,3 +2196,24 @@ def test_optional_bare_split_does_not_override_required_single_table():
         None,
     )
     assert not questions and result.dining_seats == 4 and not result.split_dining
+
+
+def test_next_door_reference_does_not_add_a_salon():
+    result, questions = requirement_controls(
+        Brief(compare_tradeoffs=True),
+        "Keep the five standard rooms. Use the formal salon next door as inspiration.",
+        None,
+    )
+    assert not questions and not result.formal_salon
+
+
+@pytest.mark.parametrize("space", [" ", "  "])
+def test_split_dining_allows_two_rooms_after_the_same_in(space):
+    result, questions = requirement_controls(
+        Brief(compare_tradeoffs=True, formal_salon=True, split_dining=True),
+        "Seat six people split across two tables in the formal salon and kitchen-dining room.".replace(
+            " ", space
+        ),
+        None,
+    )
+    assert not questions and result.dining_seats == 6 and result.split_dining
