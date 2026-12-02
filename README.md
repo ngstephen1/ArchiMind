@@ -15,6 +15,19 @@ ArchiMind turns a household brief into furnished floor plans you can compare, wa
 - **Work from a photo.** In a linked private Discord thread, use `/archimind photo` with measured room dimensions to identify visible furniture. Review a proposed edit, approve it and request a render. [Discord commands and account linking](services/discord/README.md)
 - **Present the result.** Open the six-room Studio House for room views, the material and furniture schedules, and a revision-specific client book. Field measurements are still needed to confirm physical fit. [Studio House guide](docs/developer/STUDIO_HOME.md)
 
+## From room study to finished design
+
+<p>
+  <img src="docs/images/town-photo-layout.jpg" alt="Town Photo Studio shows an editable furniture layout from a room photo" width="48%">
+  <img src="docs/data/nov24-fresh-book/r2-salon-doorway.jpg" alt="Daylit Studio House salon rendered in Blender Cycles" width="48%">
+</p>
+
+Photo Studio furniture study in Town and the rendered Studio House salon.
+
+![Same camera across two saved bedroom revisions, with the writing chair moved away from the desk](docs/data/nov24-fresh-book/bedroom-desk-paired.jpg)
+
+A 30 cm chair move shown from the same camera across two saved revisions.
+
 ## Quick start
 
 Use Python 3.11 or newer and Node.js 20 or newer. From the repository root, run:
@@ -40,6 +53,8 @@ For a first offline run, open 3D Studio and choose **Load example furnishing pla
 Town runs five design tasks in parallel. OpenAI interprets briefs and reviews design evidence. Python, Pydantic and Shapely check room data, placement and routes. Three.js displays the walkable home, and Blender Cycles renders saved revisions. A separate LangGraph workflow coordinates room-level design. [Architecture diagram](docs/images/ArchiMind_Architecture.svg) · [Room workflow](docs/developer/LAYOUT_WORKFLOW.md) · [Furniture retrieval](docs/developer/FURNITURE_RETRIEVAL_ARCHITECTURE.md)
 
 <img src="docs/assets/python.svg" alt="python" height="24"> <img src="docs/assets/streamlit.svg" alt="streamlit" height="24"> <img src="docs/assets/openai.svg" alt="openai" height="24"> <img src="docs/assets/langgraph.svg" alt="langgraph" height="24"> <img src="docs/assets/threejs.svg" alt="threejs" height="24"> <img src="docs/assets/blender.svg" alt="blender" height="24"> <img src="docs/assets/rhino.svg" alt="rhino" height="24"> <img src="docs/assets/supabase.svg" alt="supabase" height="24"> <img src="docs/assets/vercel.svg" alt="vercel" height="24">
+
+![Town design workflow from a client brief through five parallel tasks to a saved revision, walkthrough and client book](docs/images/town-design-flow.svg)
 
 ## Project status
 

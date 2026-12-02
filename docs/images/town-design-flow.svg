@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="490" viewBox="0 0 960 490" role="img" aria-labelledby="title description">
+  <title id="title">ArchiMind Town design workflow</title>
+  <desc id="description">A client brief starts parallel tasks for interpretation, catalog search, site and geometry checks, and styling. Town presents validated layout options. The user chooses a layout and saves a revision that feeds the Three.js walkthrough, Blender render, and client book.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L8 4L0 8Z" fill="#537065"/>
+    </marker>
+    <style>
+      text { font-family: system-ui, sans-serif; fill: #18372c; }
+      .heading { font-size: 28px; font-weight: 700; }
+      .card-title { font-size: 21px; font-weight: 700; }
+      .body { font-size: 17px; }
+      .step { font-size: 14px; font-weight: 700; letter-spacing: 1.2px; fill: #496257; }
+      .arrow { fill: none; stroke: #537065; stroke-width: 2.5; marker-end: url(#arrow); }
+    </style>
+  </defs>
+  <rect width="960" height="490" rx="24" fill="#f5f2e9"/>
+  <text x="32" y="51" class="heading">From a client brief to a saved home</text>
+
+  <rect x="32" y="84" width="350" height="166" rx="16" fill="#ffffff" stroke="#ccd7cc"/>
+  <text x="55" y="115" class="step">01 · REQUEST</text>
+  <text x="55" y="150" class="card-title">Client brief in Town</text>
+  <text x="55" y="182" class="body">Rooms, priorities and measurements</text>
+  <text x="55" y="210" class="body">Set seating and clearance requirements</text>
+
+  <rect x="435" y="84" width="493" height="166" rx="16" fill="#e3ebdf" stroke="#becfbe"/>
+  <text x="458" y="115" class="step">02 · DESIGN</text>
+  <text x="458" y="150" class="card-title">Five parallel tasks</text>
+  <text x="458" y="181" class="body">Interpret the brief and search the catalog</text>
+  <text x="458" y="207" class="body">Inspect the lot, check geometry and suggest finishes</text>
+  <path d="M386 166H428" class="arrow"/>
+
+  <rect x="435" y="303" width="493" height="145" rx="16" fill="#ffffff" stroke="#ccd7cc"/>
+  <text x="458" y="334" class="step">03 · CHOOSE</text>
+  <text x="458" y="369" class="card-title">Compare plans and save a revision</text>
+  <text x="458" y="401" class="body">Review measured trade-offs and approve a layout</text>
+  <path d="M682 254V296" class="arrow"/>
+
+  <rect x="32" y="303" width="350" height="145" rx="16" fill="#e3ebdf" stroke="#becfbe"/>
+  <text x="55" y="334" class="step">04 · PRESENT</text>
+  <text x="55" y="369" class="card-title">Walkthrough and client book</text>
+  <text x="55" y="401" class="body">Three.js views and Blender renders</text>
+  <path d="M431 375H389" class="arrow"/>
+</svg>
