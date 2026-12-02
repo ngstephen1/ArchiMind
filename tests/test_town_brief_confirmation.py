@@ -2112,3 +2112,61 @@ def test_required_verification_before_finalizing_is_still_a_site_question():
         None,
     )
     assert any("measured on site" in q for q in questions)
+
+
+@pytest.mark.parametrize("space", [" ", "  ", "\t", "\u00a0"])
+def test_program_and_seating_keep_meaning_and_source_across_spacing(space):
+    exclusion = "Keep the five standard rooms. Avoid a layout with a formal salon."
+    phrase = exclusion.replace(" ", space)
+    requested, questions = requirement_controls(
+        Brief(compare_tradeoffs=True), phrase, None
+    )
+    assert not requested.formal_salon and not questions
+
+    phrase = "Keep the formal salon, but skip the formal salon rug.".replace(" ", space)
+    requested, questions = requirement_controls(
+        Brief(compare_tradeoffs=True), phrase, None
+    )
+    assert requested.formal_salon and not questions
+    assert {
+        "requirement": "Formal salon",
+        "origin": "brief",
+        "statement": phrase.split(",", 1)[0],
+    } in review_summary(requested, message=phrase)["sources"]
+
+    phrase = (
+        "We have dinner for eight at a restaurant. Seat six across two dining "
+        "tables in the formal salon and kitchen-dining room."
+    ).replace(" ", space)
+    requested, questions = requirement_controls(
+        Brief(compare_tradeoffs=True, formal_salon=True, split_dining=True),
+        phrase,
+        None,
+    )
+    assert not questions and requested.dining_seats == 6 and requested.split_dining
+    assert {
+        "requirement": "6 dining places across two tables",
+        "origin": "brief",
+        "statement": phrase.split(".", 1)[1].lstrip(),
+    } in review_summary(requested, message=phrase)["sources"]
+
+
+@pytest.mark.parametrize("space", [" ", "  ", "\t", "\u00a0"])
+def test_object_clearance_stays_pending_across_spacing(space):
+    phrase = f"Keep a passage of{space}at least 90 cm between the sofa and cabinet."
+    requested, questions = requirement_controls(
+        Brief(compare_tradeoffs=True), phrase, None
+    )
+    assert requested.passage_m == 0.6
+    assert any("90 cm clearance between specific objects" in text for text in questions)
+
+    phrase = "Keep a 90 cm clear passage.".replace(" ", space)
+    requested, questions = requirement_controls(
+        Brief(compare_tradeoffs=True), phrase, None
+    )
+    assert not questions and requested.passage_m == 0.9
+    assert {
+        "requirement": "0.9 m modeled passage",
+        "origin": "brief",
+        "statement": phrase,
+    } in review_summary(requested, message=phrase)["sources"]

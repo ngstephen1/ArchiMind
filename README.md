@@ -2,7 +2,7 @@
 
 ArchiMind turns a household brief into furnished floor plans you can compare, walk through and revise. Ask why a piece was placed, inspect the measurements behind the answer, then export a client book from the saved design.
 
-[Open Town](https://archimind-town-walkthrough.vercel.app/) · [Watch the 68-second demo](https://github.com/ngstephen1/ArchiMind/releases/download/town-photo-studio-demo-2026-11-28/ArchiMind-One-Home-Live-Design.mp4) · [Try the Discord pilot](services/discord/README.md)
+[Open Town](https://archimind-town-walkthrough.vercel.app/) · [Watch the four-minute design story](https://youtu.be/936WIATbUJc) · [Watch the 68-second live demo](https://github.com/ngstephen1/ArchiMind/releases/download/town-photo-studio-demo-2026-11-28/ArchiMind-One-Home-Live-Design.mp4) · [Try the Discord pilot](services/discord/README.md)
 
 ![Cutaway of the six-room furnished Town home](docs/images/town-furnished-overview.jpg)
 
