@@ -51,8 +51,8 @@
               placeholder="Design a two-storey brick home with a glass stair hall, a ground-floor guest room and a quiet study upstairs."
             ></textarea>
             <div class="prompt-tools">
-              <button type="button" id="suggest">
-                Try an example prompt ↻
+              <button type="button" id="suggest" aria-haspopup="dialog" aria-controls="prompt-picker">
+                Browse 12 example prompts
               </button>
             </div>
             <button type="submit" class="primary" id="generate">
@@ -62,6 +62,10 @@
               Submit a brief, then keep refining it by chat.
             </p>
           </form>
+          <dialog id="prompt-picker" aria-labelledby="picker-title">
+            <header><h2 id="picker-title">Example prompts</h2><button type="button" id="close-picker" class="secondary" autofocus>Close</button></header>
+            <div id="prompt-options"></div>
+          </dialog>
           <div id="session-actions" hidden>
             <button id="resume" hidden class="secondary">
               Return to my design
