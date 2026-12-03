@@ -1322,10 +1322,10 @@ def _landscape(m, hall_x, hall_w, entry_z):
             )
 
 
-def _interior_camera(model, previous):
+def _interior_camera(model, previous, room=None, elevation=0):
     """Frame a functional furniture group in the room, using its authored dimensions."""
     rooms = model.levels[0]["rooms"]
-    room = next(
+    room = room or next(
         (
             r
             for r in rooms
@@ -1361,7 +1361,7 @@ def _interior_camera(model, previous):
         for a, b in (("x", "width"), ("y", "depth"), ("z", "height"))
     ]
     target = [(a + b) / 2 for a, b in zip(low, high)]
-    target[2] = max(0.60, target[2] + 0.10)
+    target[2] = max(elevation + 0.60, target[2] + 0.10)
     # Shoot from the circulation side, toward the group and a modelled wall or window.
     # A limit on the camera distance keeps the desk visible in an unusually large room.
     rx, ry, rw, rd = (room[k] for k in ("x", "y", "width", "depth"))
@@ -1373,7 +1373,7 @@ def _interior_camera(model, previous):
         ((rx + 0.29 if dx < 0 else rx + rw - 0.29) - target[0]) / dx,
         ((ry + 0.29 if dy < 0 else ry + rd - 0.29) - target[1]) / dy,
     )
-    eye = [target[0] + dx * distance, target[1] + dy * distance, 1.46]
+    eye = [target[0] + dx * distance, target[1] + dy * distance, elevation + 1.46]
     pose = {
         "eye": [round(v, 3) for v in eye],
         "target": [round(v, 3) for v in target],
@@ -1382,7 +1382,8 @@ def _interior_camera(model, previous):
         ),
         "room_id": room["id"],
     }
-    old = (previous or {}).get("cameras", {}).get("interior", {})
+    prior_cameras = (previous or {}).get("cameras", {})
+    old = prior_cameras.get("detail") or prior_cameras.get("interior", {})
     # Preserve exact comparison framing for local changes that leave the group in view.
     if (
         old.get("room_id") == room["id"]
@@ -1709,6 +1710,28 @@ def build_design(spec: dict, *, previous: dict | None = None) -> dict:
             else {"eye": eye, "target": target, "fov": 64}
         ),
     }
+    if p.scope == "house" and previous and previous["scope"] == "house":
+        old_rooms = {r["id"]: r for r in previous["spec"]["rooms"]}
+        for level in m.levels:
+            for room in level["rooms"]:
+                old = old_rooms.get(room["id"])
+                if not old:
+                    continue
+                surface_fields = (
+                    "finish",
+                    "flooring",
+                    "wall_color",
+                    "table_shape",
+                    "seats",
+                )
+                if any(old.get(k) != room.get(k) for k in surface_fields) or (
+                    room["finish"] == "inherit"
+                    and p.palette != previous["spec"]["palette"]
+                ):
+                    cameras["detail"] = _interior_camera(m, previous, room, level["z"])
+                    break
+            if "detail" in cameras:
+                break
     return {
         "schema_version": 1,
         "scope": p.scope,

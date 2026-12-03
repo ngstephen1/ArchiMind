@@ -183,9 +183,12 @@ def render(home, output):
             lamp.color = (1, 0.84, 0.68)
             lamp.energy = 11 * room["width"] * room["depth"]
             lamp.size = max(0.5, min(room["width"], room["depth"]) * 0.65)
-    pose = home["cameras"][
-        "interior" if home["scope"] in {"room", "apartment"} else "exterior"
-    ]
+    pose = (
+        home["cameras"].get("detail")
+        or home["cameras"][
+            "interior" if home["scope"] in {"room", "apartment"} else "exterior"
+        ]
+    )
     eye, target = Vector(pose["eye"]), Vector(pose["target"])
     bpy.ops.object.camera_add(location=eye)
     camera = bpy.context.object

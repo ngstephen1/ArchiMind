@@ -65,7 +65,12 @@ def _plans(c, home, level):
     c.setStrokeColor(HexColor("#445447"))
     c.setLineWidth(0.9)
     for room in level["rooms"]:
-        c.setFillColor(HexColor("#e4dfce"))
+        floor = next(
+            e
+            for e in home["elements"]
+            if e["kind"] == "floor" and e["room_id"] == room["id"]
+        )
+        c.setFillColor(HexColor(home["materials"][floor["material"]]["color"]))
         c.rect(
             ox + room["x"] * scale,
             oy + room["y"] * scale,

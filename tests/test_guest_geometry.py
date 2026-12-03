@@ -290,3 +290,17 @@ def test_custom_dining_room_changes_floor_paint_and_geometry():
         e["object_id"] == room["id"] + "-table" and e["width"] > e["depth"]
         for e in oval
     )
+
+
+def test_upstairs_floor_edit_frames_the_correct_room_in_house_render():
+    p = program()
+    home = build_design(p)
+    edited = next(r for r in p["rooms"] if r["floor"] > 1)
+    edited["flooring"] = "terracotta-tile"
+    new = build_design(p, previous=home)
+    pose = new["cameras"]["detail"]
+    assert pose["room_id"] == edited["id"]
+    assert pose["eye"][2] == pytest.approx(
+        new["levels"][edited["floor"] - 1]["z"] + 1.46
+    )
+    assert new["cameras"]["exterior"] == home["cameras"]["exterior"]
