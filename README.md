@@ -10,7 +10,7 @@ ArchiMind turns a household brief into furnished floor plans you can compare, wa
 
 ## Try a design
 
-- **Try a brief without signing in.** Design a furnished room, apartment or multi-storey house. Walk it, ask for one change, and download the Blender render and PDF for each version. Glass Hall House and Split-Level Screen House have playable examples. [Guest studio guide](docs/developer/TOWN.md#guest-design-studio)
+- **Try a brief without signing in.** Design a furnished room, apartment or multi-storey house. Walk it, make follow-up edits, and download the Blender render and PDF for each version. Glass Hall House and Split-Level Screen House have playable examples. [Guest studio guide](docs/developer/TOWN.md#guest-design-studio)
 - **Compare two homes.** In local Town, or after signing in to hosted Town, choose **Design a home**. Describe the household, rooms and priorities. Inspect the agent results and measured trade-offs, then apply a layout.
 - **Change a saved home.** Select the bedroom chair and ask to move it 30 cm away from the desk. Preview the move, save it and compare both revisions from the same camera. Catalog furnishing checks placement and flags required items without a verified fit. [House editor](docs/data/milestone7/README.md) · [Catalog furnishing](docs/developer/TOWN_FURNISHING.md)
 - **Work from a photo.** In a linked private Discord thread, use `/archimind photo` with measured room dimensions to identify visible furniture. Review a proposed edit, approve it and request a render. [Discord commands and account linking](services/discord/README.md)

@@ -198,9 +198,9 @@ function formState() {
     !shared &&
     !requestBusy &&
     !ongoing &&
-    (!edit || snapshot?.remaining_edits > 0);
+    (!hasSession || snapshot?.can_edit !== false);
   $("design-form").hidden =
-    shared || Boolean(edit && !snapshot?.remaining_edits);
+    shared;
   $("generate").disabled = !canSubmit;
   $("suggest").disabled = !canSubmit;
   $("brief").readOnly = !canSubmit;
@@ -211,8 +211,8 @@ function formState() {
     ? "Your chat revision"
     : "Your design brief";
   $("allowance").textContent = edit
-    ? "One revision updates the walkthrough, render and book."
-    : "One guest design and one chat revision.";
+    ? "Each saved revision updates the walkthrough, render and book."
+    : "Submit a brief, then keep refining it by chat.";
   $("headline").textContent = shared
     ? "Shared design."
     : edit
@@ -254,6 +254,11 @@ function setSceneHeader() {
     (display === "example" ? examples[profile].title : "Your live design");
   const compare = $("revision-choice");
   compare.hidden = display === "example" || !(snapshot?.revision >= 2);
+  const latest = snapshot?.revision || 0;
+  if (compare.options.length !== latest) {
+    compare.replaceChildren(...Array.from({length: latest}, (_, i) =>
+      new Option("Revision " + (i + 1) + (i + 1 === latest ? " · Latest" : ""), String(i + 1))));
+  }
   compare.value = String(revision);
   show(
     "revision",
@@ -526,7 +531,7 @@ async function showSnapshot(state, { force = false } = {}) {
     lastStatus = state.status;
   }
   const brief = $("brief");
-  const revisedBrief = state.revision === 1 && brief.dataset.base !== "1";
+  const revisedBrief = state.revision > 0 && brief.dataset.base !== String(state.revision);
   if (revisedBrief) {
     if (!force || !brief.value.trim()) brief.value = "";
     $("brief").placeholder = revisionSuggestions(state.home)[0];
@@ -601,7 +606,7 @@ async function submit(event) {
     return;
   }
   const base = snapshot?.revision || 0;
-  if (base >= 2) return;
+
   requestBusy = true;
   formState();
   notify("Sending your brief…");
@@ -614,7 +619,7 @@ async function submit(event) {
       session = await api("/guest/session", { body: {}, auth: false });
       localStorage.setItem(storeKey, JSON.stringify(session));
     }
-    const input = { prompt, base, example: base ? null : selectedExample };
+    const input = { prompt, base, example: selectedExample };
     const signature = JSON.stringify(input);
     if (requestedBody?.signature !== signature)
       requestedBody = { signature, id: crypto.randomUUID() };
@@ -774,9 +779,9 @@ all("[data-action]").forEach(
         await openExample(id, true);
         return;
       }
-      if (snapshot?.revision || busyStates.includes(snapshot?.status)) {
+      if (["queued", "interpreting", "planning"].includes(snapshot?.status)) {
         notify(
-          "This session already has a live design. Watch either example, or return to your design.",
+          "Wait for the current layout before submitting another brief.",
         );
         return;
       }
