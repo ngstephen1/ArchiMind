@@ -85,6 +85,36 @@ def access(q, sid, token):
     raise db.Problem("Design link unavailable or expired.", 404)
 
 
+def retry_used(events):
+    return any(event["stage"] == "export_retry" for event in json.loads(events))
+
+
+def retry_exports(q, sid, number):
+    row = q(
+        "SELECT id,status,events FROM guest_tasks WHERE session=? AND base=? AND home IS NOT NULL",
+        (sid, number - 1),
+    ).fetchone()
+    if not row:
+        raise db.Problem("Saved revision unavailable.", 404)
+    job, status, events = row
+    if retry_used(events) and status != "failed":
+        return  # A repeated POST cannot enqueue another export batch.
+    if status != "failed" or retry_used(events):
+        raise db.Problem("No export retry is available for this revision.", 409)
+    q(
+        """UPDATE guest_tasks SET status='rendering',error=NULL,claim=NULL,
+        render_tries=0,updated=?,events=? WHERE session=? AND id=?""",
+        (
+            int(time.time()),
+            events_append(
+                events, "export_retry", "Retrying exports from the saved revision."
+            ),
+            sid,
+            job,
+        ),
+    )
+
+
 def describe(q, sid, owner, known_revision=0):
     task = q(
         "SELECT status,events,error,request FROM guest_tasks WHERE session=? ORDER BY seq DESC LIMIT 1",
@@ -95,14 +125,33 @@ def describe(q, sid, owner, known_revision=0):
         (known_revision, sid),
     ).fetchone()
     number = row[0] + 1 if row else 0
+    events = json.loads(task[1]) if task else []
+    error = task[2] if task else None
+    if not owner:
+        for event in events:
+            if event["stage"] in {"clarification", "failed"}:
+                event["message"] = "The owner needs to review this request."
+        if error:
+            error = "The owner needs to review this request."
+    exports = q(
+        "SELECT base,status,events FROM guest_tasks WHERE session=? AND home IS NOT NULL",
+        (sid,),
+    ).fetchall()
     return {
         "session": sid,
         "can_edit": owner,
         "revision": number,
         "remaining_edits": int(owner and number < 2),
         "status": task[0] if task else "empty",
-        "events": json.loads(task[1]) if task else [],
-        "error": task[2] if task else None,
+        "events": events,
+        "error": error,
+        "exports": {
+            str(base + 1): {
+                "status": status,
+                "can_retry": owner and status == "failed" and not retry_used(log),
+            }
+            for base, status, log in exports
+        },
         "home": json.loads(row[1]) if row and row[1] else None,
         "home_unchanged": bool(row and number == known_revision),
         "last_request": json.loads(task[3]) if owner and task else None,
@@ -131,7 +180,7 @@ def submit(q, sid, action, data):
     if not isinstance(data.get("id"), str):
         raise db.Problem("A request ID is required.")
     job = str(UUID(data["id"]))
-    prompt = data["prompt"]
+    prompt = data.get("prompt")
     if not isinstance(prompt, str) or not 1 <= len(prompt.strip()) <= 1800:
         raise db.Problem("Enter a design request of up to 1,800 characters.")
     base = data.get("base")
@@ -213,6 +262,21 @@ def handle(request, path, data):
             if not owner:
                 raise db.Problem("This link is for viewing and downloading.", 403)
             submit(q, sid, path[1], data)
+            return JSONResponse(
+                describe(q, sid, owner), status_code=202, headers=NO_CACHE
+            )
+        if (
+            post
+            and len(path) == 4
+            and path[1] == "revisions"
+            and path[2] in {"1", "2"}
+            and path[3] == "retry-exports"
+        ):
+            if not owner:
+                raise db.Problem("This link is for viewing and downloading.", 403)
+            if data:
+                raise db.Problem("The export retry only uses the saved revision.")
+            retry_exports(q, sid, int(path[2]))
             return JSONResponse(
                 describe(q, sid, owner), status_code=202, headers=NO_CACHE
             )

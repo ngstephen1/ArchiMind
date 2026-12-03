@@ -71,6 +71,13 @@ def interpret(prompt, example, previous, clarifications=()):
             Path(__file__).resolve().parents[1] / "assets" / "guest_showcases.json"
         )
         data["reference_design"] = json.loads(catalog.read_text())[example]
+    if (
+        os.getenv("ARCHIMIND_ENABLE_OPENAI_STUDIO") != "1"
+        or not os.getenv("OPENAI_API_KEY", "").strip()
+    ):
+        raise db.Problem(
+            "Live guest design is currently disabled. Try again when it is available."
+        )
     with _client(os.environ["OPENAI_API_KEY"]) as client:
         reply = client.responses.create(
             model=MODEL,
@@ -106,8 +113,8 @@ def interpret(prompt, example, previous, clarifications=()):
 
 
 def claim():
-    now = int(time.time())
     with db.transaction() as q:
+        now = int(time.time())
         # An interrupted provider call may already be billable. Return the guest's
         # design allowance without issuing the same request to the provider again.
         q(
@@ -163,7 +170,7 @@ def claim():
             "spec": json.loads(spec) if spec else None,
             "home": json.loads(home) if home else None,
             "previous": prior,
-            "clarifications": prior_questions(q, sid, jid, base)
+            "clarifications": prior_questions(q, sid, jid, base, json.loads(raw))
             if status == "interpreting"
             else [],
             "events": events,
@@ -171,19 +178,28 @@ def claim():
         }
 
 
-def prior_questions(q, sid, jid, base):
+def prior_questions(q, sid, jid, base, current):
     """Keep a visitor's unresolved requirements when they answer a question."""
     rows = q(
-        """SELECT request,events,error FROM guest_tasks WHERE session=? AND base=?
+        """SELECT request,events,error,spec FROM guest_tasks WHERE session=? AND base=?
         AND seq < (SELECT seq FROM guest_tasks WHERE session=? AND id=?)
         ORDER BY seq DESC LIMIT 7""",
         (sid, base, sid, jid),
     ).fetchall()
     history = []
-    for raw, events, error in rows:
-        if not error or json.loads(events)[-1]["stage"] != "clarification":
+    reply = current["prompt"]
+    for raw, events, error, spec in rows:
+        prior = json.loads(raw)
+        if not error or prior.get("example") != current.get("example"):
             break
-        history.append({"request": json.loads(raw)["prompt"], "question": error})
+        if json.loads(events)[-1]["stage"] == "clarification":
+            history.append({"request": prior["prompt"], "question": error})
+            reply = prior["prompt"]
+        elif spec is not None or prior["prompt"] != reply:
+            break
+        # A transient provider failure receiving this exact reply does not
+        # terminate the conversation that prompted it.
+
     return list(reversed(history))
 
 

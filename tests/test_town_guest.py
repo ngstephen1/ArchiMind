@@ -8,6 +8,8 @@ from starlette.testclient import TestClient
 from archimind.town import guest, guest_geometry, guest_outputs, guest_worker, service
 from archimind.town.api import app
 
+interpret_with_provider = guest_worker.interpret
+
 
 @pytest.fixture
 def demo(tmp_path, monkeypatch):
@@ -253,7 +255,9 @@ def test_clarification_reply_recovers_context_and_keeps_owner_input_private(
         failed["status"] == "failed"
         and failed["last_request"]["prompt"] == first["prompt"]
     )
-    assert demo.get(url, headers=viewer).json()["last_request"] is None
+    shared = demo.get(url, headers=viewer).json()
+    assert shared["last_request"] is None
+    assert "garden side" not in str(shared) and first["prompt"] not in str(shared)
     second = payload(0, "Yes, use the garden side.")
     demo.post(url + "/design", headers=owner, json=second).raise_for_status()
     for _ in range(3):
@@ -317,6 +321,10 @@ def test_guest_cors_and_invalid_prompt_dont_use_budget(demo):
             url + "/design", headers={**preflight, "Origin": "https://other.invalid"}
         ).headers
     )
+    missing = payload(0, "")
+    del missing["prompt"]
+    response = demo.post(url + "/design", headers=owner, json=missing)
+    assert response.status_code == 400 and "1,800" in response.json()["error"]
     for prompt in [" ", "x" * 1801]:
         assert (
             demo.post(
@@ -326,3 +334,96 @@ def test_guest_cors_and_invalid_prompt_dont_use_budget(demo):
         )
     with service.transaction() as q:
         assert q("SELECT count(*) FROM guest_ai_reservations").fetchone()[0] == 0
+
+
+def test_worker_honours_live_studio_switch_after_admission(demo, monkeypatch):
+    url, owner, _ = session(demo)
+    demo.post(
+        url + "/design", headers=owner, json=payload(0, "Design a studio")
+    ).raise_for_status()
+    monkeypatch.setenv("ARCHIMIND_ENABLE_OPENAI_STUDIO", "0")
+    monkeypatch.setattr(guest_worker, "interpret", interpret_with_provider)
+    monkeypatch.setattr(
+        guest_worker,
+        "_client",
+        lambda *_: pytest.fail("Disabled studio reached provider"),
+    )
+    assert guest_worker.work_once()
+    result = demo.get(url, headers=owner).json()
+    assert result["status"] == "failed" and "disabled" in result["error"]
+
+
+@pytest.mark.parametrize("fail_retry", [False, True])
+def test_only_owner_can_retry_failed_saved_exports_without_spend_or_edit(
+    demo, monkeypatch, fail_retry
+):
+    url, owner, viewer = session(demo)
+    original = guest_outputs.build_outputs
+
+    def broken(_):
+        raise RuntimeError("Worker unavailable")
+
+    monkeypatch.setattr(guest_outputs, "build_outputs", broken)
+    demo.post(
+        url + "/design", headers=owner, json=payload(0, "Warm studio")
+    ).raise_for_status()
+    for _ in range(5):
+        assert guest_worker.work_once()
+    assert not guest_worker.work_once()
+    failed = demo.get(url, headers=owner).json()
+    assert failed["revision"] == 1 and failed["remaining_edits"] == 1
+    assert failed["exports"]["1"] == {"status": "failed", "can_retry": True}
+    assert demo.get(url, headers=viewer).json()["exports"]["1"]["can_retry"] is False
+    retry = url + "/revisions/1/retry-exports"
+    assert demo.post(retry, headers=viewer, json={}).status_code == 403
+    if not fail_retry:
+        monkeypatch.setattr(guest_outputs, "build_outputs", original)
+    for _ in range(2):
+        assert demo.post(retry, headers=owner, json={}).status_code == 202
+    for _ in range(3 if fail_retry else 1):
+        assert guest_worker.work_once()
+    assert not guest_worker.work_once()
+    result = demo.get(url, headers=owner).json()
+    assert result["revision"] == 1 and result["remaining_edits"] == 1
+    assert result["home"] == failed["home"]
+    assert result["exports"]["1"] == {
+        "status": "failed" if fail_retry else "ready",
+        "can_retry": False,
+    }
+    if fail_retry:
+        assert demo.post(retry, headers=owner, json={}).status_code == 409
+    else:
+        assert demo.get(url + "/revisions/1/book.pdf", headers=owner).status_code == 200
+    with service.transaction() as q:
+        assert q("SELECT count(*) FROM guest_ai_reservations").fetchone()[0] == 1
+
+
+@pytest.mark.parametrize("retry_same_answer", [True, False])
+def test_retryable_failure_keeps_context_only_for_same_reply(
+    demo, monkeypatch, retry_same_answer
+):
+    received = []
+
+    def model_call(prompt, example, previous, clarifications):
+        received.append(clarifications)
+        if len(received) == 1:
+            raise guest_worker.Clarification("What width is the house?")
+        if len(received) == 2:
+            raise RuntimeError("temporary")
+        return {"title": "Your house"}
+
+    monkeypatch.setattr(guest_worker, "interpret", model_call)
+    url, owner, _ = session(demo)
+    for text in [
+        "Keep a six-seat kitchen.",
+        "12 metres",
+        "12 metres" if retry_same_answer else "Start again with a studio.",
+    ]:
+        demo.post(
+            url + "/design", headers=owner, json=payload(0, text)
+        ).raise_for_status()
+        assert guest_worker.work_once()
+    context = [
+        {"request": "Keep a six-seat kitchen.", "question": "What width is the house?"}
+    ]
+    assert received == [[], context, context if retry_same_answer else []]
