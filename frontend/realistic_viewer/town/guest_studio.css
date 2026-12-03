@@ -584,3 +584,13 @@ footer {
     }
   }
 }
+
+#cat-progress { display:flex; align-items:center; gap:12px; padding:10px 16px; background:#f4efe1; border-block:1px solid #dfdacb; }
+.cat-portrait { flex:0 0 68px; height:56px; display:grid; place-items:center; background:radial-gradient(ellipse at 50% 82%,#d6c5aa 0%,transparent 44%); }
+#studio-cat { width:68px; height:56px; }
+#cat-fallback { font-size:32px; }
+.cat-readout { flex:1; min-width:0; }
+.cat-readout > div { display:flex; align-items:baseline; justify-content:space-between; gap:8px; color:var(--green); font-size:14px; }
+#cat-percent { font-variant-numeric:tabular-nums; }
+#cat-meter { display:block; accent-color:var(--green); width:100%; height:8px; margin:5px 0 3px; }
+#cat-caption { color:var(--mute); font-size:11px; }

@@ -1,3 +1,4 @@
+import { studioCat } from "./guest_cat.js";
 import { drawSheet, modelViewer } from "./guest_viewer.js";
 
 const $ = (id) => document.getElementById(id);
@@ -406,6 +407,7 @@ async function openExample(id, replay = false, scroll = true) {
   const result = await exampleManifest(id);
   if (epoch !== viewEpoch) return;
   display = "example";
+  updateCat();
   profile = id;
   revision = 0;
   mode = "render";
@@ -419,6 +421,30 @@ async function openExample(id, replay = false, scroll = true) {
   } else drawView();
   formState();
   if (scroll) focusStage();
+}
+const workflowSteps = {
+  sending: [0, "Sending your brief"],
+  queued: [1, "Waiting for the design worker"],
+  interpreting: [1, "Reading your brief"],
+  planning: [2, "Laying out your space"],
+  rendering: [3, "Preparing the render and book"],
+  ready: [4, "Your design is ready"],
+};
+let drawCat;
+function updateCat(status) {
+  const step = workflowSteps[status];
+  show("cat-progress", Boolean(step));
+  if (!step) { drawCat?.(false); return; }
+  const [count, title] = step;
+  $("cat-label").textContent = title;
+  $("cat-percent").textContent = count * 25 + "%";
+  $("cat-meter").value = count * 25;
+  $("cat-caption").textContent = count + " of 4 workflow steps complete";
+  if (drawCat === undefined) {
+    try { drawCat = studioCat($("studio-cat")); }
+    catch { drawCat = null; show("studio-cat", false); show("cat-fallback", true); }
+  }
+  drawCat?.(count < 4 && !matchMedia("(prefers-reduced-motion: reduce)").matches);
 }
 function updateEvents(state) {
   const events = state.events || [];
@@ -451,6 +477,7 @@ async function showSnapshot(state, { force = false } = {}) {
       else play();
     }
     updateEvents(state);
+    updateCat(state.exports?.[revision]?.status === "rendering" && !busyStates.includes(state.status) ? "rendering" : state.status);
     if (
       revision > 0 &&
       outputAvailable(revision, "render") &&
@@ -576,6 +603,7 @@ async function submit(event) {
   requestBusy = true;
   formState();
   notify("Sending your brief…");
+  updateCat("sending");
   try {
     if (!session) {
       // Check local persistence before a paid request so the guest can return.
@@ -596,6 +624,9 @@ async function submit(event) {
     await showSnapshot(state, { force: true });
     focusStage();
     await refresh();
+  } catch (error) {
+    updateCat();
+    throw error;
   } finally {
     requestBusy = false;
     formState();
