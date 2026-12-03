@@ -25,7 +25,9 @@ def demo(tmp_path, monkeypatch):
         monkeypatch.setenv(key, value)
     service.initialize()
     monkeypatch.setattr(
-        guest_worker, "interpret", lambda prompt, example, previous: {"title": prompt}
+        guest_worker,
+        "interpret",
+        lambda prompt, example, previous, clarifications: {"title": prompt},
     )
     monkeypatch.setattr(
         guest_geometry,
@@ -228,3 +230,99 @@ def test_reference_programs_match_public_recordings_and_check_visible_edits():
         dict(old["spec"], private_screen_floors=[2]), previous=old
     )
     assert guest_worker.scene_changed(old, private)
+
+
+def test_clarification_reply_recovers_context_and_keeps_owner_input_private(
+    demo, monkeypatch
+):
+    url, owner, viewer = session(demo)
+    received = []
+
+    def interpret(prompt, example, previous, clarifications):
+        received.append(clarifications)
+        if not clarifications:
+            raise guest_worker.Clarification("Can the study use the garden side?")
+        return {"title": prompt}
+
+    monkeypatch.setattr(guest_worker, "interpret", interpret)
+    first = payload(0, "Keep dinner for six and add a quiet study.")
+    demo.post(url + "/design", headers=owner, json=first).raise_for_status()
+    assert guest_worker.work_once()
+    failed = demo.get(url, headers=owner).json()
+    assert (
+        failed["status"] == "failed"
+        and failed["last_request"]["prompt"] == first["prompt"]
+    )
+    assert demo.get(url, headers=viewer).json()["last_request"] is None
+    second = payload(0, "Yes, use the garden side.")
+    demo.post(url + "/design", headers=owner, json=second).raise_for_status()
+    for _ in range(3):
+        assert guest_worker.work_once()
+    assert received == [
+        [],
+        [
+            {
+                "request": first["prompt"],
+                "question": "Can the study use the garden side?",
+            }
+        ],
+    ]
+    latest = demo.get(url + "?known_revision=1", headers=owner).json()
+    assert (
+        latest["home_unchanged"]
+        and latest["home"] is None
+        and latest["outputs"]["book"]
+    )
+    latest = demo.get(url + "?known_revision=2", headers=owner).json()
+    assert not latest["home_unchanged"] and latest["home"]
+
+
+def test_concurrent_paid_admissions_and_claims_are_atomic(demo, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    monkeypatch.setattr(guest, "MAX_PROVIDER_CALLS", 1)
+    participants = [session(demo) for _ in range(4)]
+
+    def attempt(participant):
+        url, owner, _ = participant
+        return demo.post(
+            url + "/design", headers=owner, json=payload(0, "A study")
+        ).status_code
+
+    with ThreadPoolExecutor(max_workers=4) as senders:
+        assert sorted(senders.map(attempt, participants)) == [202, 429, 429, 429]
+        tasks = list(senders.map(lambda _: guest_worker.claim(), range(4)))
+    assert sum(task is not None for task in tasks) == 1
+    with service.transaction() as q:
+        assert q("SELECT count(*) FROM guest_ai_reservations").fetchone()[0] == 1
+
+
+def test_guest_cors_and_invalid_prompt_dont_use_budget(demo):
+    url, owner, _ = session(demo)
+    origin = "http://localhost:8790"
+    preflight = {
+        "Origin": origin,
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "Authorization,Content-Type",
+    }
+    assert (
+        demo.options(url + "/design", headers=preflight).headers[
+            "access-control-allow-origin"
+        ]
+        == origin
+    )
+    assert (
+        "access-control-allow-origin"
+        not in demo.options(
+            url + "/design", headers={**preflight, "Origin": "https://other.invalid"}
+        ).headers
+    )
+    for prompt in [" ", "x" * 1801]:
+        assert (
+            demo.post(
+                url + "/design", headers=owner, json=payload(0, prompt)
+            ).status_code
+            == 400
+        )
+    with service.transaction() as q:
+        assert q("SELECT count(*) FROM guest_ai_reservations").fetchone()[0] == 0

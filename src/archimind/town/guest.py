@@ -85,14 +85,14 @@ def access(q, sid, token):
     raise db.Problem("Design link unavailable or expired.", 404)
 
 
-def describe(q, sid, owner):
+def describe(q, sid, owner, known_revision=0):
     task = q(
-        "SELECT status,events,error FROM guest_tasks WHERE session=? ORDER BY seq DESC LIMIT 1",
+        "SELECT status,events,error,request FROM guest_tasks WHERE session=? ORDER BY seq DESC LIMIT 1",
         (sid,),
     ).fetchone()
     row = q(
-        "SELECT base, home, (png IS NOT NULL), (pdf IS NOT NULL) FROM guest_tasks WHERE session=? AND home IS NOT NULL ORDER BY base DESC,seq DESC LIMIT 1",
-        (sid,),
+        "SELECT base, CASE WHEN base+1=? THEN NULL ELSE home END, (png IS NOT NULL), (pdf IS NOT NULL) FROM guest_tasks WHERE session=? AND home IS NOT NULL ORDER BY base DESC,seq DESC LIMIT 1",
+        (known_revision, sid),
     ).fetchone()
     number = row[0] + 1 if row else 0
     return {
@@ -103,7 +103,9 @@ def describe(q, sid, owner):
         "status": task[0] if task else "empty",
         "events": json.loads(task[1]) if task else [],
         "error": task[2] if task else None,
-        "home": json.loads(row[1]) if row else None,
+        "home": json.loads(row[1]) if row and row[1] else None,
+        "home_unchanged": bool(row and number == known_revision),
+        "last_request": json.loads(task[3]) if owner and task else None,
         "outputs": {"render": bool(row and row[2]), "book": bool(row and row[3])},
     }
 
@@ -154,7 +156,7 @@ def submit(q, sid, action, data):
         or not os.getenv("OPENAI_API_KEY", "").strip()
     ):
         raise db.Problem("Live guest design is unavailable.", 503)
-    state = describe(q, sid, True)
+    state = describe(q, sid, True, base)
     if state["revision"] != base:
         raise db.Problem(
             "The guest design or its one revision has already been saved.", 409
@@ -202,7 +204,11 @@ def handle(request, path, data):
     with db.transaction() as q:
         owner = access(q, sid, auth[7:])
         if len(path) == 1 and not post:
-            return JSONResponse(describe(q, sid, owner), headers=NO_CACHE)
+            known = request.query_params.get("known_revision", "")
+            return JSONResponse(
+                describe(q, sid, owner, int(known) if known in {"1", "2"} else 0),
+                headers=NO_CACHE,
+            )
         if len(path) == 2 and post and path[1] in {"design", "edit"}:
             if not owner:
                 raise db.Problem("This link is for viewing and downloading.", 403)
