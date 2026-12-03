@@ -538,7 +538,7 @@ async function showSnapshot(state, { force = false } = {}) {
     if (!force || !brief.value.trim()) brief.value = "";
     $("brief").placeholder = revisionSuggestions(state.home)[0];
     promptIndex = 0;
-    $("brief").dataset.base = "1";
+    brief.dataset.base = String(state.revision);
     selectedExample = null;
   }
   if (

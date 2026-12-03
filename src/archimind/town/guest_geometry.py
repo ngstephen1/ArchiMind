@@ -736,16 +736,16 @@ class _Furniture:
 
     def dine(self, kitchen):
         n = self.room["seats"] or 4
-        across = math.ceil(n / 2)
-        tw = max(0.76, across * 0.57)
-        # Preserve a strip along the hall side and a clear gap beyond counters.
-        if self.w < tw + 1.1 or self.d < (4.0 if kitchen else 2.65):
-            raise ValueError(f"The requested table for {n} needs a larger room.")
-        y = self.d * 0.49 if kitchen else (self.d - 0.8) / 2
-        y = max(y, 1.48) if kitchen else y
-        x = 0.32
         shape = self.room.get("table_shape", "rectangular")
         if shape == "rectangular":
+            across = math.ceil(n / 2)
+            tw = max(0.76, across * 0.57)
+            # Preserve a strip along the hall side and a clear gap beyond counters.
+            if self.w < tw + 1.1 or self.d < (4.0 if kitchen else 2.65):
+                raise ValueError(f"The requested table for {n} needs a larger room.")
+            y = self.d * 0.49 if kitchen else (self.d - 0.8) / 2
+            y = max(y, 1.48) if kitchen else y
+            x = 0.32
             self.item("table", f"One dining table for {n}")
             self.legs(x, y, tw, 0.78, 0.71, 0.065)
             self.part(self.wood, x, y, 0.71, tw, 0.78, 0.055)

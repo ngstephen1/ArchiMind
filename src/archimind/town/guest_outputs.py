@@ -3,6 +3,7 @@
 import hashlib
 import io
 import json
+import logging
 import os
 import re
 import shutil
@@ -272,7 +273,12 @@ def build_outputs(home, report_progress=None):
                                 and progress is not None
                                 and progress > last
                             ):
-                                report_progress(progress)
+                                try:
+                                    report_progress(progress)
+                                except Exception:
+                                    logging.getLogger(__name__).exception(
+                                        "Could not report Cycles sample progress"
+                                    )
                                 last = progress
                 finally:
                     if process.poll() is None:
