@@ -1,3 +1,4 @@
+import { studioCat } from "./guest_cat.js";
 import { drawSheet, modelViewer } from "./guest_viewer.js";
 
 const $ = (id) => document.getElementById(id);
@@ -15,6 +16,7 @@ const examples = {
   },
 };
 const suggestions = [
+  "Design a 6 × 5 metre Japandi dining room with deep blue walls, oak floors and one round table for four.",
   "Design a 5 × 4 metre walnut study. Leave a 90 cm passage on the hall side.",
   "Design a 15 × 12 metre two-bedroom apartment. Put a table for six in the kitchen-dining room, a study on the garden side and a living room at the front.",
   examples["glass-hall"].prompt,
@@ -197,9 +199,9 @@ function formState() {
     !shared &&
     !requestBusy &&
     !ongoing &&
-    (!edit || snapshot?.remaining_edits > 0);
+    (!hasSession || snapshot?.can_edit !== false);
   $("design-form").hidden =
-    shared || Boolean(edit && !snapshot?.remaining_edits);
+    shared;
   $("generate").disabled = !canSubmit;
   $("suggest").disabled = !canSubmit;
   $("brief").readOnly = !canSubmit;
@@ -207,11 +209,11 @@ function formState() {
     ? "Generate revision "
     : "Generate design ";
   $("brief-label").textContent = edit
-    ? "Your chat revision"
+    ? `Your next edit to revision ${snapshot.revision}`
     : "Your design brief";
   $("allowance").textContent = edit
-    ? "One revision updates the walkthrough, render and book."
-    : "One guest design and one chat revision.";
+    ? "Each saved revision updates the walkthrough, render and book."
+    : "Submit a brief, then keep refining it by chat.";
   $("headline").textContent = shared
     ? "Shared design."
     : edit
@@ -253,6 +255,12 @@ function setSceneHeader() {
     (display === "example" ? examples[profile].title : "Your live design");
   const compare = $("revision-choice");
   compare.hidden = display === "example" || !(snapshot?.revision >= 2);
+  const latest = snapshot?.revision || 0;
+  if (compare.dataset.latest !== String(latest)) {
+    compare.dataset.latest = String(latest);
+    compare.replaceChildren(...Array.from({length: latest}, (_, i) =>
+      new Option("Revision " + (i + 1) + (i + 1 === latest ? " · Latest" : ""), String(i + 1))));
+  }
   compare.value = String(revision);
   show(
     "revision",
@@ -406,6 +414,7 @@ async function openExample(id, replay = false, scroll = true) {
   const result = await exampleManifest(id);
   if (epoch !== viewEpoch) return;
   display = "example";
+  updateCat();
   profile = id;
   revision = 0;
   mode = "render";
@@ -419,6 +428,32 @@ async function openExample(id, replay = false, scroll = true) {
   } else drawView();
   formState();
   if (scroll) focusStage();
+}
+const workflowSteps = {
+  sending: [0, "Sending your brief"],
+  queued: [1, "Waiting for the design worker"],
+  interpreting: [1, "Reading your brief"],
+  planning: [2, "Laying out your space"],
+  rendering: [3, "Preparing the render and book"],
+  ready: [4, "Your design is ready"],
+};
+let drawCat;
+function updateCat(status, samples) {
+  const step = workflowSteps[status];
+  show("cat-progress", Boolean(step));
+  if (!step) { drawCat?.(false); return; }
+  const [count, title] = step;
+  $("cat-label").textContent = title;
+  const hasSamples = status === "rendering" && Number.isFinite(samples);
+  const percent = hasSamples ? 75 + Math.floor(Math.min(100, Math.max(0, samples)) * 0.24) : count * 25;
+  $("cat-percent").textContent = percent + "%";
+  $("cat-meter").value = percent;
+  $("cat-caption").textContent = hasSamples ? "Cycles samples complete · " + Math.round(samples) + "%" : count + " of 4 workflow steps complete";
+  if (drawCat === undefined) {
+    try { drawCat = studioCat($("studio-cat")); }
+    catch { drawCat = null; show("studio-cat", false); show("cat-fallback", true); }
+  }
+  drawCat?.(count < 4 && !matchMedia("(prefers-reduced-motion: reduce)").matches);
 }
 function updateEvents(state) {
   const events = state.events || [];
@@ -451,6 +486,7 @@ async function showSnapshot(state, { force = false } = {}) {
       else play();
     }
     updateEvents(state);
+    updateCat(state.exports?.[revision]?.status === "rendering" && !busyStates.includes(state.status) ? "rendering" : state.status, state.render_progress);
     if (
       revision > 0 &&
       outputAvailable(revision, "render") &&
@@ -497,12 +533,12 @@ async function showSnapshot(state, { force = false } = {}) {
     lastStatus = state.status;
   }
   const brief = $("brief");
-  const revisedBrief = state.revision === 1 && brief.dataset.base !== "1";
+  const revisedBrief = state.revision > 0 && brief.dataset.base !== String(state.revision);
   if (revisedBrief) {
     if (!force || !brief.value.trim()) brief.value = "";
     $("brief").placeholder = revisionSuggestions(state.home)[0];
     promptIndex = 0;
-    $("brief").dataset.base = "1";
+    brief.dataset.base = String(state.revision);
     selectedExample = null;
   }
   if (
@@ -572,10 +608,11 @@ async function submit(event) {
     return;
   }
   const base = snapshot?.revision || 0;
-  if (base >= 2) return;
+
   requestBusy = true;
   formState();
   notify("Sending your brief…");
+  updateCat("sending");
   try {
     if (!session) {
       // Check local persistence before a paid request so the guest can return.
@@ -584,7 +621,7 @@ async function submit(event) {
       session = await api("/guest/session", { body: {}, auth: false });
       localStorage.setItem(storeKey, JSON.stringify(session));
     }
-    const input = { prompt, base, example: base ? null : selectedExample };
+    const input = { prompt, base, example: selectedExample };
     const signature = JSON.stringify(input);
     if (requestedBody?.signature !== signature)
       requestedBody = { signature, id: crypto.randomUUID() };
@@ -596,6 +633,9 @@ async function submit(event) {
     await showSnapshot(state, { force: true });
     focusStage();
     await refresh();
+  } catch (error) {
+    updateCat();
+    throw error;
   } finally {
     requestBusy = false;
     formState();
@@ -741,9 +781,9 @@ all("[data-action]").forEach(
         await openExample(id, true);
         return;
       }
-      if (snapshot?.revision || busyStates.includes(snapshot?.status)) {
+      if (["queued", "interpreting", "planning"].includes(snapshot?.status)) {
         notify(
-          "This session already has a live design. Watch either example, or return to your design.",
+          "Wait for the current layout before submitting another brief.",
         );
         return;
       }

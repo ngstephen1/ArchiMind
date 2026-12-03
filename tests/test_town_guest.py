@@ -56,7 +56,7 @@ def demo(tmp_path, monkeypatch):
     monkeypatch.setattr(
         guest_outputs,
         "build_outputs",
-        lambda home: (
+        lambda home, progress: (
             b"\x89PNG\r\n\x1a\n" + str(home["revision"]).encode(),
             b"%PDF-1.7" + str(home["revision"]).encode(),
         ),
@@ -360,7 +360,7 @@ def test_only_owner_can_retry_failed_saved_exports_without_spend_or_edit(
     url, owner, viewer = session(demo)
     original = guest_outputs.build_outputs
 
-    def broken(_):
+    def broken(_, progress):
         raise RuntimeError("Worker unavailable")
 
     monkeypatch.setattr(guest_outputs, "build_outputs", broken)
@@ -371,7 +371,7 @@ def test_only_owner_can_retry_failed_saved_exports_without_spend_or_edit(
         assert guest_worker.work_once()
     assert not guest_worker.work_once()
     failed = demo.get(url, headers=owner).json()
-    assert failed["revision"] == 1 and failed["remaining_edits"] == 1
+    assert failed["revision"] == 1 and failed["remaining_edits"] > 0
     assert failed["exports"]["1"] == {"status": "failed", "can_retry": True}
     assert demo.get(url, headers=viewer).json()["exports"]["1"]["can_retry"] is False
     retry = url + "/revisions/1/retry-exports"
@@ -384,7 +384,7 @@ def test_only_owner_can_retry_failed_saved_exports_without_spend_or_edit(
         assert guest_worker.work_once()
     assert not guest_worker.work_once()
     result = demo.get(url, headers=owner).json()
-    assert result["revision"] == 1 and result["remaining_edits"] == 1
+    assert result["revision"] == 1 and result["remaining_edits"] > 0
     assert result["home"] == failed["home"]
     assert result["exports"]["1"] == {
         "status": "failed" if fail_retry else "ready",
@@ -427,3 +427,48 @@ def test_retryable_failure_keeps_context_only_for_same_reply(
         {"request": "Keep a six-seat kitchen.", "question": "What width is the house?"}
     ]
     assert received == [[], context, context if retry_same_answer else []]
+
+
+def test_guest_revision_uses_pilot_budget_after_town_daily_cap(demo, monkeypatch):
+    url, owner, _ = session(demo)
+    demo.post(
+        url + "/design", headers=owner, json=payload(0, "Walnut study")
+    ).raise_for_status()
+    while guest_worker.work_once():
+        pass
+    monkeypatch.setenv("TOWN_DAILY_MODEL_CALLS", "0")
+    monkeypatch.setenv("TOWN_DAILY_MICROUSD", "0")
+    result = demo.post(url + "/edit", headers=owner, json=payload(1, "Coastal study"))
+    assert result.status_code == 202
+    with service.transaction() as q:
+        assert service.model_calls_used(q, 0) == 0
+        assert q("SELECT COUNT(*) FROM guest_ai_reservations").fetchone()[0] == 2
+
+
+def test_cycles_sample_percent():
+    assert guest_outputs.sample_progress("Scene | Sample 3/12") == 25
+    assert guest_outputs.sample_progress("Building BVH") is None
+    assert guest_outputs.sample_progress("Sample 0/0") is None
+
+
+def test_followup_revisions_and_history(demo):
+    url, owner, viewer = session(demo)
+    for base in range(10):
+        action = "design" if base == 0 else "edit"
+        demo.post(
+            f"{url}/{action}", headers=owner, json=payload(base, f"design {base}")
+        ).raise_for_status()
+        while guest_worker.work_once():
+            pass
+    for revision in range(1, 11):
+        assert (
+            demo.get(f"{url}/revisions/{revision}", headers=viewer).json()["home"][
+                "spec"
+            ]["title"]
+            == f"design {revision - 1}"
+        )
+        assert (
+            demo.get(f"{url}/revisions/{revision}/book.pdf", headers=viewer).status_code
+            == 200
+        )
+    assert demo.get(url + "?known_revision=10", headers=owner).json()["home_unchanged"]

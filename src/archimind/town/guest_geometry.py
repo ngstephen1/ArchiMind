@@ -32,7 +32,22 @@ class RoomProgram(BaseModel):
     side: Literal["front", "garden", "either"]
     seats: int = Field(ge=0, le=12)
     clear_passage_m: float = Field(default=0, ge=0, le=1.80, allow_inf_nan=False)
-    finish: Literal["inherit", "sage", "walnut", "terra", "coastal", "charcoal"]
+    wall_color: str = Field(default="inherit", pattern=r"^(inherit|#[0-9A-Fa-f]{6})$")
+    flooring: Literal["inherit", "oak", "walnut", "concrete", "terracotta-tile"] = (
+        "inherit"
+    )
+    table_shape: Literal["rectangular", "round", "oval"] = "rectangular"
+    finish: Literal[
+        "inherit",
+        "sage",
+        "walnut",
+        "terra",
+        "coastal",
+        "charcoal",
+        "japandi",
+        "industrial",
+        "mid-century",
+    ]
 
 
 class DesignProgram(BaseModel):
@@ -43,7 +58,16 @@ class DesignProgram(BaseModel):
     width_m: float = Field(ge=3, le=28, allow_inf_nan=False)
     depth_m: float = Field(ge=3, le=24, allow_inf_nan=False)
     floor_count: int = Field(ge=1, le=5)
-    palette: Literal["sage", "walnut", "terra", "coastal", "charcoal"]
+    palette: Literal[
+        "sage",
+        "walnut",
+        "terra",
+        "coastal",
+        "charcoal",
+        "japandi",
+        "industrial",
+        "mid-century",
+    ]
     screen_density: Literal["open", "medium", "private"]
     private_screen_floors: list[int] = Field(max_length=5)
     rooms: list[RoomProgram] = Field(min_length=1, max_length=30)
@@ -55,7 +79,8 @@ DESIGN_SPEC_SCHEMA = DesignProgram.model_json_schema()
 # strict mode still requires all fields; zero expresses an unspecified clearance.
 _room_schema = DESIGN_SPEC_SCHEMA["$defs"]["RoomProgram"]
 _room_schema["required"] = list(_room_schema["properties"])
-_room_schema["properties"]["clear_passage_m"].pop("default", None)
+for field in _room_schema["properties"].values():
+    field.pop("default", None)
 PALETTES = {
     "sage": ("#809077", "#D2B48A", "#DCD4C3"),
     "walnut": ("#925C40", "#976F4E", "#E6D7BE"),
@@ -94,9 +119,26 @@ SURFACES = {
 }
 
 
-def _materials(palette):
+STYLE_PALETTES = {
+    "japandi": ("#ABB09B", "#C5AA82", "#DDD8C9"),
+    "industrial": ("#697076", "#786353", "#A7A6A1"),
+    "mid-century": ("#B87143", "#895938", "#E5D6B9"),
+}
+
+
+def _materials(program):
+    palette = program.palette
     colors = dict(SURFACES)
-    for name, (upholstery, wood, wall) in PALETTES.items():
+    active = {palette, *(room.finish for room in program.rooms)}
+    palettes = {**PALETTES, **{k: v for k, v in STYLE_PALETTES.items() if k in active}}
+    for room in program.rooms:
+        if room.wall_color != "inherit":
+            colors["paint-" + room.wall_color[1:].lower()] = room.wall_color
+        if room.flooring == "concrete":
+            colors["concrete"] = "#92918A"
+        if room.flooring == "terracotta-tile":
+            colors["terracotta-tile"] = "#B86F51"
+    for name, (upholstery, wood, wall) in palettes.items():
         colors.update(
             {f"{name}-cloth": upholstery, f"{name}-wood": wood, f"{name}-wall": wall}
         )
@@ -258,7 +300,11 @@ def _room_walls(m, room, level, hall_x):
     outside_x = 0 if x == 0 else x + w - 0.14
     if p.scope == "room":
         outside_x = x + w - 0.14
-    wall = f"{palette}-wall"
+    wall = (
+        "paint-" + room["wall_color"][1:].lower()
+        if room.get("wall_color", "inherit") != "inherit"
+        else f"{palette}-wall"
+    )
     if p.scope == "apartment":
         # The two side boundaries adjoin neighbouring units. Daylight comes from
         # the street/garden elevations; a side partition cannot contain glazing.
@@ -690,25 +736,77 @@ class _Furniture:
 
     def dine(self, kitchen):
         n = self.room["seats"] or 4
-        across = math.ceil(n / 2)
-        tw = max(0.76, across * 0.57)
-        # Preserve a strip along the hall side and a clear gap beyond counters.
-        if self.w < tw + 1.1 or self.d < (4.0 if kitchen else 2.65):
-            raise ValueError(f"The requested table for {n} needs a larger room.")
-        y = self.d * 0.49 if kitchen else (self.d - 0.8) / 2
-        y = max(y, 1.48) if kitchen else y
-        x = 0.32
-        self.item("table", f"One dining table for {n}")
-        self.legs(x, y, tw, 0.78, 0.71, 0.065)
-        self.part(self.wood, x, y, 0.71, tw, 0.78, 0.055)
-        for j in range(n):
-            i = j // 2
-            self.item(f"dining-chair-{j + 1}", f"Dining chair {j + 1}")
-            self.chair(
-                x + (i + 0.5) * tw / across - 0.215,
-                y - 0.48 if j % 2 == 0 else y + 0.84,
-                "front" if j % 2 == 0 else "back",
+        shape = self.room.get("table_shape", "rectangular")
+        if shape == "rectangular":
+            across = math.ceil(n / 2)
+            tw = max(0.76, across * 0.57)
+            # Preserve a strip along the hall side and a clear gap beyond counters.
+            if self.w < tw + 1.1 or self.d < (4.0 if kitchen else 2.65):
+                raise ValueError(f"The requested table for {n} needs a larger room.")
+            y = self.d * 0.49 if kitchen else (self.d - 0.8) / 2
+            y = max(y, 1.48) if kitchen else y
+            x = 0.32
+            self.item("table", f"One dining table for {n}")
+            self.legs(x, y, tw, 0.78, 0.71, 0.065)
+            self.part(self.wood, x, y, 0.71, tw, 0.78, 0.055)
+            for j in range(n):
+                i = j // 2
+                self.item(f"dining-chair-{j + 1}", f"Dining chair {j + 1}")
+                self.chair(
+                    x + (i + 0.5) * tw / across - 0.215,
+                    y - 0.48 if j % 2 == 0 else y + 0.84,
+                    "front" if j % 2 == 0 else "back",
+                )
+        else:
+            # Space chairs around the perimeter and keep their backs facing out.
+            depth = max(0.95, n * 0.64 / math.pi)
+            width = depth if shape == "round" else depth * 1.45
+            cx = self.w / 2
+            cy = (self.d + (1 if kitchen else 0)) / 2
+            if width + 1.6 > self.w or depth + 1.6 + (1 if kitchen else 0) > self.d:
+                raise ValueError(
+                    f"The requested {shape} table and chairs need a larger room."
+                )
+            self.item("table", f"One {shape} dining table for {n}")
+            self.part(
+                self.wood,
+                cx - width / 2,
+                cy - depth / 2,
+                0.71,
+                width,
+                depth,
+                0.055,
+                "cylinder",
             )
+            self.part(self.wood, cx - 0.19, cy - 0.19, 0, 0.38, 0.38, 0.71, "cylinder")
+            for j in range(n):
+                a = 2 * math.pi * j / n
+                x = cx + (width / 2 + 0.29) * math.cos(a)
+                y = cy + (depth / 2 + 0.29) * math.sin(a)
+                self.item(f"dining-chair-{j + 1}", f"Dining chair {j + 1}")
+                start = len(self.model.elements)
+                self.chair(x - 0.215, y - 0.215, "front")
+                rotation = (a + math.pi / 2) * (-1 if self.mirror else 1)
+                px = self.room["x"] + (self.w - x if self.mirror else x)
+                py = self.room["y"] + y
+                for part in self.model.elements[start:]:
+                    dx = part["x"] + part["width"] / 2 - px
+                    dy = part["y"] + part["depth"] / 2 - py
+                    part["x"] = round(
+                        px
+                        + dx * math.cos(rotation)
+                        - dy * math.sin(rotation)
+                        - part["width"] / 2,
+                        4,
+                    )
+                    part["y"] = round(
+                        py
+                        + dx * math.sin(rotation)
+                        + dy * math.cos(rotation)
+                        - part["depth"] / 2,
+                        4,
+                    )
+                    part["yaw"] = round(math.degrees(rotation), 4)
         if kitchen:
             self.item("cabinets", "Kitchen cabinets, sink and cooktop")
             cw = min(self.w - 1.02, 3.25)
@@ -1224,10 +1322,10 @@ def _landscape(m, hall_x, hall_w, entry_z):
             )
 
 
-def _interior_camera(model, previous):
+def _interior_camera(model, previous, room=None, elevation=0):
     """Frame a functional furniture group in the room, using its authored dimensions."""
     rooms = model.levels[0]["rooms"]
-    room = next(
+    room = room or next(
         (
             r
             for r in rooms
@@ -1263,7 +1361,7 @@ def _interior_camera(model, previous):
         for a, b in (("x", "width"), ("y", "depth"), ("z", "height"))
     ]
     target = [(a + b) / 2 for a, b in zip(low, high)]
-    target[2] = max(0.60, target[2] + 0.10)
+    target[2] = max(elevation + 0.60, target[2] + 0.10)
     # Shoot from the circulation side, toward the group and a modelled wall or window.
     # A limit on the camera distance keeps the desk visible in an unusually large room.
     rx, ry, rw, rd = (room[k] for k in ("x", "y", "width", "depth"))
@@ -1275,7 +1373,7 @@ def _interior_camera(model, previous):
         ((rx + 0.29 if dx < 0 else rx + rw - 0.29) - target[0]) / dx,
         ((ry + 0.29 if dy < 0 else ry + rd - 0.29) - target[1]) / dy,
     )
-    eye = [target[0] + dx * distance, target[1] + dy * distance, 1.46]
+    eye = [target[0] + dx * distance, target[1] + dy * distance, elevation + 1.46]
     pose = {
         "eye": [round(v, 3) for v in eye],
         "target": [round(v, 3) for v in target],
@@ -1284,7 +1382,8 @@ def _interior_camera(model, previous):
         ),
         "room_id": room["id"],
     }
-    old = (previous or {}).get("cameras", {}).get("interior", {})
+    prior_cameras = (previous or {}).get("cameras", {})
+    old = prior_cameras.get("detail") or prior_cameras.get("interior", {})
     # Preserve exact comparison framing for local changes that leave the group in view.
     if (
         old.get("room_id") == room["id"]
@@ -1364,7 +1463,9 @@ def build_design(spec: dict, *, previous: dict | None = None) -> dict:
             palette = room["finish"] if room["finish"] != "inherit" else p.palette
             m.part(
                 "floor",
-                f"{palette}-wood",
+                room.get("flooring")
+                if room.get("flooring", "inherit") != "inherit"
+                else f"{palette}-wood",
                 room["x"] + 0.06,
                 room["y"] + 0.06,
                 z,
@@ -1372,6 +1473,21 @@ def build_design(spec: dict, *, previous: dict | None = None) -> dict:
                 room["depth"] - 0.12,
                 0.024,
             )
+            if room.get("flooring") == "terracotta-tile":
+                # Model 400 mm tiles with continuous grout in both the viewer and Cycles.
+                for axis in ("width", "depth"):
+                    for seam in range(1, math.ceil((room[axis] - 0.12) / 0.40)):
+                        along_x = axis == "width"
+                        m.part(
+                            "floor",
+                            "stone",
+                            room["x"] + 0.06 + (seam * 0.40 if along_x else 0),
+                            room["y"] + 0.06 + (0 if along_x else seam * 0.40),
+                            z + 0.024,
+                            0.005 if along_x else room["width"] - 0.12,
+                            room["depth"] - 0.12 if along_x else 0.005,
+                            0.001,
+                        )
             _Furniture(m, room).furnish()
         m.room = None
         if p.scope == "room":
@@ -1594,6 +1710,28 @@ def build_design(spec: dict, *, previous: dict | None = None) -> dict:
             else {"eye": eye, "target": target, "fov": 64}
         ),
     }
+    if p.scope == "house" and previous and previous["scope"] == "house":
+        old_rooms = {r["id"]: r for r in previous["spec"]["rooms"]}
+        for level in m.levels:
+            for room in level["rooms"]:
+                old = old_rooms.get(room["id"])
+                if not old:
+                    continue
+                surface_fields = (
+                    "finish",
+                    "flooring",
+                    "wall_color",
+                    "table_shape",
+                    "seats",
+                )
+                if any(old.get(k) != room.get(k) for k in surface_fields) or (
+                    room["finish"] == "inherit"
+                    and p.palette != previous["spec"]["palette"]
+                ):
+                    cameras["detail"] = _interior_camera(m, previous, room, level["z"])
+                    break
+            if "detail" in cameras:
+                break
     return {
         "schema_version": 1,
         "scope": p.scope,
@@ -1603,7 +1741,7 @@ def build_design(spec: dict, *, previous: dict | None = None) -> dict:
         "depth": d,
         "height": roof,
         "spec": p.model_dump(exclude_defaults=True),
-        "materials": _materials(p.palette),
+        "materials": _materials(p),
         "levels": m.levels,
         "stairs": m.stairs,
         "datums": datums,

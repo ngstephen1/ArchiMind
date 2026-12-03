@@ -23,6 +23,7 @@ Single-room envelopes are 3–15m each side; multiroom width is 9–28m, depth 8
 dimensions within those ranges when none are supplied. For modelled dimensions, do not infer site measurements.
 When a reference example is provided, start from its supplied spec and preserve its building scale,
 floor count, facade, and room program unless the visitor asks to change them.
+Use the requested named style including Japandi, industrial and mid-century. Map explicit wall paint to an sRGB hex wall_color. Use inherit for unspecified paint/flooring. Oak, walnut, concrete and terracotta tile flooring are independent of wall paint. Use table_shape for rectangular, round or oval dining tables. Apply whole-home finishes to each affected room. Storeys and flooring are separate controls. Curved shells, arbitrary meshes and non-dining shape changes need clarification.
 Supported edits are rooms and floor assignments, front/garden placement, dining seats, shell size,
 room or building finishes, and screen privacy. Use seats=0 in a study, bedroom or other room without
 a dining or lounge group. Only living, salon, kitchen-dining and dining accept a positive seats count.
@@ -32,7 +33,11 @@ modeled furniture footprint only. Never assert accessibility or that the chair c
 Use preceding clarification questions and replies to resolve the current brief; a new request from the
 user can supersede earlier details. If a change cannot be expressed in that model,
 ask for clarification. Renaming a title or room cannot stand in for a requested visual change.
-For editing, change only fields necessary for the request. Preserve existing stable room ids and
+Read each message in context. Interpret informal language, synonyms and equivalent units. For an
+explicit new brief (for example replacing an apartment with a two-storey artist's house), build the
+new program in full as the next revision. Do not carry unrelated rooms or clearances into it.
+For a partial edit, change only fields necessary for the request. Set clear_passage_m to zero for
+all room types other than study, library or studio. Preserve existing stable room ids and
 unchanged floors. Use concise lowercase hyphenated ids, unique across the entire building. A request to
 increase upper landing privacy should add the upper floor to private_screen_floors and retain ground glazing.
 When a mandatory request is outside supported controls or contradictory, return spec=null and a short
@@ -66,7 +71,7 @@ def interpret(prompt, example, previous, clarifications=()):
         "example": example,
         "current_design": previous["spec"] if previous else None,
     }
-    if example and previous is None:
+    if example:
         catalog = (
             Path(__file__).resolve().parents[1] / "assets" / "guest_showcases.json"
         )
@@ -278,7 +283,16 @@ def work_once():
         else:
             from .guest_outputs import build_outputs
 
-            png, pdf = build_outputs(task["home"])
+            def record_samples(percent):
+                events = json.loads(task["events"])
+                events[-1]["samples_percent"] = percent
+                with db.transaction() as q:
+                    q(
+                        "UPDATE guest_tasks SET events=? WHERE session=? AND id=? AND claim=?",
+                        (json.dumps(events), *key),
+                    )
+
+            png, pdf = build_outputs(task["home"], record_samples)
             if not png.startswith(b"\x89PNG\r\n\x1a\n") or not pdf.startswith(b"%PDF-"):
                 raise RuntimeError("Invalid render output")
             columns, values = "png=?,pdf=?", [png, pdf]

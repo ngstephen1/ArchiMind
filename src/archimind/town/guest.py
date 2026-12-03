@@ -141,9 +141,18 @@ def describe(q, sid, owner, known_revision=0):
         "session": sid,
         "can_edit": owner,
         "revision": number,
-        "remaining_edits": int(owner and number < 2),
+        "remaining_edits": max(
+            0,
+            MAX_PROVIDER_CALLS
+            - q("SELECT COUNT(*) FROM guest_ai_reservations").fetchone()[0],
+        )
+        if owner
+        else 0,
         "status": task[0] if task else "empty",
         "events": events,
+        "render_progress": events[-1].get("samples_percent")
+        if events and task[0] == "rendering"
+        else None,
         "error": error,
         "exports": {
             str(base + 1): {
@@ -159,19 +168,12 @@ def describe(q, sid, owner, known_revision=0):
     }
 
 
-def allowance(q, now):
+def allowance(q):
     # Reserve $1 for each single, bounded, fixed-model request. Charges remain
     # reserved on errors or expiry; immortal reservations contain no personal data.
     used = q("SELECT COUNT(*) FROM guest_ai_reservations").fetchone()[0]
     if used >= MAX_PROVIDER_CALLS:
         raise db.Problem("The conference guest AI allowance is exhausted.", 429)
-    day = now - now % 86400
-    daily = db.model_calls_used(q, day)
-    cap = int(os.getenv("TOWN_DAILY_MODEL_CALLS", "0"))
-    reserve = int(os.getenv("TOWN_CALL_RESERVE_MICROUSD", "0"))
-    budget = int(os.getenv("TOWN_DAILY_MICROUSD", "0"))
-    if daily + 1 > cap or reserve <= 0 or (daily + 1) * reserve > budget:
-        raise db.Problem("Today's design allowance is exhausted.", 429)
 
 
 def submit(q, sid, action, data):
@@ -184,7 +186,12 @@ def submit(q, sid, action, data):
     if not isinstance(prompt, str) or not 1 <= len(prompt.strip()) <= 1800:
         raise db.Problem("Enter a design request of up to 1,800 characters.")
     base = data.get("base")
-    if type(base) is not int or base != (0 if action == "design" else 1):
+    if (
+        type(base) is not int
+        or base < 0
+        or (base == 0) != (action == "design")
+        or base > MAX_PROVIDER_CALLS
+    ):
         raise db.Problem("Select the correct saved design revision.", 409)
     example = data.get("example")
     if example not in {None, "", "glass-hall", "split-level"}:
@@ -208,22 +215,30 @@ def submit(q, sid, action, data):
     state = describe(q, sid, True, base)
     if state["revision"] != base:
         raise db.Problem(
-            "The guest design or its one revision has already been saved.", 409
+            "A newer revision was saved. Refresh and apply your request to the latest design.",
+            409,
         )
     if state["status"] in {"queued", "interpreting", "planning"}:
         raise db.Problem("A design is already in progress.", 409)
     now = int(time.time())
-    allowance(q, now)
+    allowance(q)
     seq = q(
         "SELECT COALESCE(MAX(seq),0)+1 FROM guest_tasks WHERE session=?", (sid,)
     ).fetchone()[0]
-    if seq > 8:
-        raise db.Problem("This guest session has reached its request limit.", 429)
     q("INSERT INTO guest_ai_reservations VALUES (?,?)", (str(uuid4()), now))
     events = events_append("[]", "queued", "Design request received.")
     q(
         "INSERT INTO guest_tasks(session,id,seq,base,request,status,updated,events) VALUES(?,?,?,?,?,'queued',?,?)",
         (sid, job, seq, base, raw, now, events),
+    )
+
+
+def valid_revision(value):
+    return (
+        value.isascii()
+        and value.isdecimal()
+        and len(value) <= 9
+        and not value.startswith("0")
     )
 
 
@@ -255,7 +270,7 @@ def handle(request, path, data):
         if len(path) == 1 and not post:
             known = request.query_params.get("known_revision", "")
             return JSONResponse(
-                describe(q, sid, owner, int(known) if known in {"1", "2"} else 0),
+                describe(q, sid, owner, int(known) if valid_revision(known) else 0),
                 headers=NO_CACHE,
             )
         if len(path) == 2 and post and path[1] in {"design", "edit"}:
@@ -269,7 +284,7 @@ def handle(request, path, data):
             post
             and len(path) == 4
             and path[1] == "revisions"
-            and path[2] in {"1", "2"}
+            and valid_revision(path[2])
             and path[3] == "retry-exports"
         ):
             if not owner:
@@ -284,7 +299,7 @@ def handle(request, path, data):
             not post
             and len(path) in (3, 4)
             and path[1] == "revisions"
-            and path[2] in ("1", "2")
+            and valid_revision(path[2])
         ):
             kind = path[3] if len(path) == 4 else "home"
             columns = {"home": "home", "render.png": "png", "book.pdf": "pdf"}

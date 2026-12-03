@@ -6,15 +6,15 @@ Market Square is a single-player, third-person walking scene with one enterable 
 
 ## Guest design studio
 
-The public landing page accepts a residential brief before sign-in. Guests get one furnished design and one chat revision. The original browser keeps edit access. **Copy private viewing link** lets another device view both versions and download their files. The link and same-browser session expire 14 days after creation. Anyone with the link can view the design.
+The public landing page accepts a residential brief before sign-in. Guests get a furnished design and successive chat revisions. The original browser keeps edit access. **Copy private viewing link** lets another device view all saved versions and download their files. The link and same-browser session expire 14 days after creation. Anyone with the link can view the design.
 
 Try “Design a 5 × 4 m walnut study with the desk at the front.” Then ask “Keep the room size and desk, and change the study finish to coastal.” Studio also accepts single-level apartments and houses up to five levels. Supported controls include room program, floor, front/garden position, modeled dimensions, dining seats, palette and facade screens. Unsupported or conflicting briefs can request clarification. Furnishings are procedural architectural models. Dimensions in the studio and PDF require field verification.
 
 **Glass Hall House** and **Split-Level Screen House** each include a stored model, a staged build playback, an exterior Cycles image and a multi-sheet PDF. Watching an example spends no guest allowance. Editing its prompt creates a guest design based on that example's specification. The AI interprets the brief, Python builds dimensioned geometry, Three.js displays it, and Blender Cycles renders it. The PDF uses the saved geometry for the plans, room schedules and elevation.
 
-For a local guest run, install Town requirements and Blender, configure the worker's OpenAI access and shared daily Town limits, and set `TOWN_GUEST_ENABLED=1` before starting the launcher below. Open `/studio.html`. An available Blender executable, `TOWN_BLENDER_BIN`, or a Python environment with the matching Blender `bpy` package via `TOWN_BPY_PYTHON` is required for new images. To reproduce both packaged model, image and book sets, run `.venv/bin/python scripts/build_guest_examples.py` from the root. Use `--models-only` to rebuild the geometry alone.
+For a local guest run, install Town requirements and Blender, configure the worker's OpenAI access, and set `TOWN_GUEST_ENABLED=1` before starting the launcher below. Open `/studio.html`. An available Blender executable, `TOWN_BLENDER_BIN`, or a Python environment with the matching Blender `bpy` package via `TOWN_BPY_PYTHON` is required for new images. To reproduce both packaged model, image and book sets, run `.venv/bin/python scripts/build_guest_examples.py` from the root. Use `--models-only` to rebuild the geometry alone.
 
-The public worker uses the existing Town daily model-call allowance, shared with signed-in jobs. The launch configuration has nine calls per UTC day. Submitted generation and revision requests each reserve one call. Reading, sharing, replaying or downloading a saved result uses none. The guest ledger allows at most 100 reservations over the pilot's lifetime. Exhausted limits appear in the live form and the packaged examples remain available.
+Guest requests draw directly from the pilot’s 100 lifetime reservations. Each provider request reserves $1 of the $100 pilot allowance. Signed-in Town jobs use their own daily ledger. Reading, sharing, rendering and downloading a saved result use no provider reservations.
 
 ## Run from the repository
 

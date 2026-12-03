@@ -59,7 +59,7 @@
               Generate design <span aria-hidden="true">↗</span>
             </button>
             <p class="muted" id="allowance">
-              One guest design and one chat revision.
+              Submit a brief, then keep refining it by chat.
             </p>
           </form>
           <div id="session-actions" hidden>
@@ -91,6 +91,13 @@
               <option value="1">Before · Revision 1</option>
               <option value="2">After · Revision 2</option>
             </select>
+          </div>
+          <div id="cat-progress" hidden>
+            <span class="cat-portrait" aria-hidden="true"><canvas id="studio-cat"></canvas><span id="cat-fallback" hidden>🐈</span></span>
+            <div class="cat-readout"><div><strong id="cat-label"></strong><b id="cat-percent"></b></div>
+              <progress id="cat-meter" aria-label="Design workflow completed" max="100" value="0"></progress>
+              <small id="cat-caption"></small>
+            </div>
           </div>
           <div id="stage" class="stage">
             <img
