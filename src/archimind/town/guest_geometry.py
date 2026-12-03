@@ -641,7 +641,7 @@ class _Furniture:
 
     def lounge(self):
         x = 0.29
-        n = max(2, self.room["seats"] or 3)
+        n = self.room["seats"] or 3
         if n > 6:
             raise ValueError("This lounge group accommodates up to six seats.")
         count = 2 if n > 3 else 1
@@ -1224,6 +1224,80 @@ def _landscape(m, hall_x, hall_w, entry_z):
             )
 
 
+def _interior_camera(model, previous):
+    """Frame a functional furniture group in the room, using its authored dimensions."""
+    rooms = model.levels[0]["rooms"]
+    room = next(
+        (
+            r
+            for r in rooms
+            if r["kind"] in ("living", "salon", "kitchen-dining", "dining")
+        ),
+        rooms[0],
+    )
+    focus_names = {
+        "bedroom": ("bed", "nightstand"),
+        "guest": ("bed", "nightstand"),
+        "study": ("desk", "desk-chair"),
+        "library": ("desk", "desk-chair"),
+        "studio": ("desk", "desk-chair"),
+        "dining": ("table", "dining-chair-"),
+        "kitchen-dining": ("table", "dining-chair-"),
+        "living": ("settee-", "coffee-table"),
+        "salon": ("settee-", "coffee-table"),
+        "bathroom": ("basin", "wc", "shower"),
+        "utility": ("washer",),
+        "fitness": ("mat",),
+    }[room["kind"]]
+    objects = tuple(f"{room['id']}-{name}" for name in focus_names)
+    parts = [
+        e
+        for e in model.elements
+        if e["room_id"] == room["id"]
+        and e["object_id"]
+        and e["object_id"].startswith(objects)
+    ]
+    low = [min(e[a] for e in parts) for a in ("x", "y", "z")]
+    high = [
+        max(e[a] + e[b] for e in parts)
+        for a, b in (("x", "width"), ("y", "depth"), ("z", "height"))
+    ]
+    target = [(a + b) / 2 for a, b in zip(low, high)]
+    target[2] = max(0.60, target[2] + 0.10)
+    # Shoot from the circulation side, toward the group and a modelled wall or window.
+    # A limit on the camera distance keeps the desk visible in an unusually large room.
+    rx, ry, rw, rd = (room[k] for k in ("x", "y", "width", "depth"))
+    dx = -0.55 if room["door"]["x"] < rx + rw / 2 else 0.55
+    dy = -math.sqrt(1 - dx * dx) if target[1] >= ry + rd / 2 else math.sqrt(1 - dx * dx)
+    span = math.hypot(high[0] - low[0], high[1] - low[1])
+    distance = min(
+        max(2.0, span * 1.19),
+        ((rx + 0.29 if dx < 0 else rx + rw - 0.29) - target[0]) / dx,
+        ((ry + 0.29 if dy < 0 else ry + rd - 0.29) - target[1]) / dy,
+    )
+    eye = [target[0] + dx * distance, target[1] + dy * distance, 1.46]
+    pose = {
+        "eye": [round(v, 3) for v in eye],
+        "target": [round(v, 3) for v in target],
+        "fov": min(
+            78, max(45, math.ceil(math.degrees(2 * math.atan2(span * 0.52, distance))))
+        ),
+        "room_id": room["id"],
+    }
+    old = (previous or {}).get("cameras", {}).get("interior", {})
+    # Preserve exact comparison framing for local changes that leave the group in view.
+    if (
+        old.get("room_id") == room["id"]
+        and math.dist(old["target"], pose["target"]) <= 0.22
+        and math.dist(old["eye"], pose["eye"]) < 0.25
+        and abs(old["fov"] - pose["fov"]) <= 2
+        and rx + 0.20 < old["eye"][0] < rx + rw - 0.20
+        and ry + 0.20 < old["eye"][1] < ry + rd - 0.20
+    ):
+        return old
+    return pose
+
+
 def build_design(spec: dict, *, previous: dict | None = None) -> dict:
     """Turn a fully resolved brief into a scene. Identical specs produce identical geometry."""
     p = DesignProgram.model_validate(spec)
@@ -1363,7 +1437,17 @@ def build_design(spec: dict, *, previous: dict | None = None) -> dict:
                 _glass_hall(m, level, hall_x, hall_w, entry_z, walkway)
                 if i + 1 in p.private_screen_floors and z > entry_z:
                     # Privacy screens cover the actual glazed landing at the edited level.
-                    _screens(m, hall_x + 0.10, -0.37, hall_w - 0.20, level, "private")
+                    start, end = hall_x + 0.10, hall_x + hall_w - 0.10
+                    spans = [(start, end)]
+                    if walkway and z < entry_z + 2.15:
+                        # The street bridge joins the midlanding below this floor.
+                        # Leave the full entry width and headroom through the fins and rails.
+                        spans = [
+                            (start, walkway["x"] - 0.04),
+                            (walkway["x"] + walkway["width"] + 0.04, end),
+                        ]
+                    for left, right in spans:
+                        _screens(m, left, -0.37, right - left, level, "private")
             density = (
                 "private" if i + 1 in p.private_screen_floors else p.screen_density
             )
@@ -1504,7 +1588,11 @@ def build_design(spec: dict, *, previous: dict | None = None) -> dict:
             "target": [w * 0.47, d * 0.16, roof * 0.43],
             "fov": 41,
         },
-        "interior": {"eye": eye, "target": target, "fov": 64},
+        "interior": (
+            _interior_camera(m, previous)
+            if p.scope in ("room", "apartment")
+            else {"eye": eye, "target": target, "fov": 64}
+        ),
     }
     return {
         "schema_version": 1,

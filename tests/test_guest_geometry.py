@@ -170,3 +170,84 @@ def test_unbuildable_program_rejected(change):
         p["width_m"] = 9
     with pytest.raises(ValueError):
         build_design(p)
+
+
+@pytest.mark.parametrize("seats,expected", [(0, 3), (1, 1), (5, 5)])
+def test_lounge_cushions_match_requested_seats(seats, expected):
+    p = program()
+    r = dict(
+        next(r for r in p["rooms"] if r["kind"] in {"living", "salon"}),
+        floor=1,
+        seats=seats,
+    )
+    p.update(scope="room", width_m=4, depth_m=4, floor_count=1, rooms=[r])
+    cushions = [
+        e
+        for e in build_design(p)["elements"]
+        if (e.get("object_id") or "").startswith(r["id"] + "-settee-")
+        and e["material"] == "cream"
+    ]
+    assert len(cushions) == expected
+
+
+def test_edited_split_level_privacy_screen_keeps_street_entry_open():
+    p = program("split-level")
+    p["private_screen_floors"] = [3]
+    home = build_design(p)
+    bridge = home["levels"][1]["walkways"][0]
+    screens = [
+        e
+        for e in home["elements"]
+        if e["level_id"] == "L3" and e["kind"] == "screen" and -0.4 <= e["y"] <= -0.24
+    ]
+    assert any(e["x"] + e["width"] < bridge["x"] for e in screens)
+    assert any(e["x"] > bridge["x"] + bridge["width"] for e in screens)
+    for e in screens:
+        clear = (
+            e["x"] + e["width"] <= bridge["x"]
+            or e["x"] >= bridge["x"] + bridge["width"]
+        )
+        assert clear or e["z"] >= bridge["z"] + 2.15
+
+
+@pytest.mark.parametrize("scope", ["room", "apartment"])
+def test_camera_frames_desks_and_chairs_inside_room_and_survives_finish_edit(scope):
+    import math
+
+    p = program()
+    r = dict(next(r for r in p["rooms"] if r["kind"] == "study"), floor=1)
+    p.update(
+        scope=scope,
+        width_m=5 if scope == "room" else 12,
+        depth_m=4 if scope == "room" else 10,
+        floor_count=1,
+        rooms=[r],
+    )
+    home = build_design(p)
+    camera = home["cameras"]["interior"]
+    room = home["levels"][0]["rooms"][0]
+    ex, ey, ez = camera["eye"]
+    assert room["x"] + 0.20 < ex < room["x"] + room["width"] - 0.20
+    assert room["y"] + 0.20 < ey < room["y"] + room["depth"] - 0.20
+    assert not any(part_at(e, (ex, ey, ez)) for e in home["elements"])
+    tx, ty, tz = camera["target"]
+    horizontal = math.hypot(tx - ex, ty - ey)
+    fx, fy = (tx - ex) / horizontal, (ty - ey) / horizontal
+    pitch = math.atan2(tz - ez, horizontal)
+    ty_limit = math.tan(math.radians(camera["fov"]) / 2)
+    for e in home["elements"]:
+        if e.get("object_id") not in {r["id"] + "-desk", r["id"] + "-desk-chair"}:
+            continue
+        for dx in (0, e["width"]):
+            for dy in (0, e["depth"]):
+                for dz in (0, e["height"]):
+                    x, y, z = e["x"] + dx - ex, e["y"] + dy - ey, e["z"] + dz - ez
+                    front = (x * fx + y * fy) * math.cos(pitch) + z * math.sin(pitch)
+                    assert front > 0
+                    assert abs(-x * fy + y * fx) < front * ty_limit * 1.6 * 0.96
+                    assert (
+                        abs(-(x * fx + y * fy) * math.sin(pitch) + z * math.cos(pitch))
+                        < front * ty_limit * 0.96
+                    )
+    r["finish"] = "terra"
+    assert build_design(p, previous=home)["cameras"]["interior"] == camera
