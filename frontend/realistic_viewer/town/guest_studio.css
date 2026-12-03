@@ -637,3 +637,14 @@ footer {
 }
 #prompt-options button:hover { border-color: var(--green); }
 #prompt-options span { color: var(--mute); line-height: 1.45; }
+
+#conversation { margin: 1.25rem 0; }
+.conversation-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 2.4rem; }
+#conversation-title { margin: 0; font: 1.35rem Georgia, serif; }
+#latest-message { color: var(--green); background: transparent; border: 0; text-decoration: underline; }
+#messages { display: grid; align-content: start; gap: .8rem; max-height: min(42vh, 24rem); overflow-y: auto; overscroll-behavior: contain; padding: .75rem; border: 1px solid var(--edge); border-radius: .65rem; background: #f2f0e8; }
+#messages > div { display: grid; gap: .45rem; }
+.chat-bubble { width: fit-content; max-width: 90%; padding: .6rem .8rem; border-radius: .65rem; background: white; }
+.chat-bubble.user { justify-self: end; background: #dce8de; }
+.chat-bubble strong { font-size: .77rem; color: var(--green); }
+.chat-bubble p { margin: .2rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }

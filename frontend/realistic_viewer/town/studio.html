@@ -41,6 +41,13 @@
             Describe a room, apartment or multi-floor home. Walk through the
             design and take the finished render and client book with you.
           </p>
+          <section id="conversation" hidden aria-labelledby="conversation-title">
+            <div class="conversation-header">
+              <h2 id="conversation-title">Design conversation</h2>
+              <button type="button" id="latest-message" hidden>Jump to latest ↓</button>
+            </div>
+            <div id="messages" role="log" aria-labelledby="conversation-title" tabindex="0"></div>
+          </section>
           <form id="design-form">
             <label for="brief" id="brief-label">Your design brief</label>
             <textarea

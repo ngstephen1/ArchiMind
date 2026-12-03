@@ -115,6 +115,23 @@ def retry_exports(q, sid, number):
     )
 
 
+def conversation(q, sid):
+    rows = q(
+        """SELECT seq,request,events,base,home IS NOT NULL
+        FROM guest_tasks WHERE session=? ORDER BY seq""",
+        (sid,),
+    ).fetchall()
+    return [
+        {
+            "turn": seq,
+            "prompt": json.loads(request)["prompt"],
+            "reply": json.loads(events)[-1]["message"],
+            "revision": base + 1 if saved else None,
+        }
+        for seq, request, events, base, saved in rows
+    ]
+
+
 def describe(q, sid, owner, known_revision=0):
     task = q(
         "SELECT status,events,error,request FROM guest_tasks WHERE session=? ORDER BY seq DESC LIMIT 1",
@@ -140,6 +157,7 @@ def describe(q, sid, owner, known_revision=0):
     return {
         "session": sid,
         "can_edit": owner,
+        "conversation": conversation(q, sid) if owner else [],
         "revision": number,
         "remaining_edits": max(
             0,

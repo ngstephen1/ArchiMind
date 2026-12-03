@@ -256,6 +256,7 @@ def test_clarification_reply_recovers_context_and_keeps_owner_input_private(
         and failed["last_request"]["prompt"] == first["prompt"]
     )
     shared = demo.get(url, headers=viewer).json()
+    assert shared["conversation"] == []
     assert shared["last_request"] is None
     assert "garden side" not in str(shared) and first["prompt"] not in str(shared)
     second = payload(0, "Yes, use the garden side.")
@@ -272,6 +273,11 @@ def test_clarification_reply_recovers_context_and_keeps_owner_input_private(
         ],
     ]
     latest = demo.get(url + "?known_revision=1", headers=owner).json()
+    turns = latest["conversation"]
+    assert [t["prompt"] for t in turns] == [first["prompt"], second["prompt"]]
+    assert turns[0]["reply"] == "Can the study use the garden side?"
+    assert [t["revision"] for t in turns] == [None, 1]
+    assert [t["turn"] for t in turns] == [1, 2]
     assert (
         latest["home_unchanged"]
         and latest["home"] is None

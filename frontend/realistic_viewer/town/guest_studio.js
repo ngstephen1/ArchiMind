@@ -455,6 +455,47 @@ function updateCat(status, samples) {
   }
   drawCat?.(count < 4 && !matchMedia("(prefers-reduced-motion: reduce)").matches);
 }
+const messages = $("messages");
+function readingLatest() {
+  return messages.scrollHeight - messages.scrollTop - messages.clientHeight < 24;
+}
+messages.addEventListener("scroll", () => show("latest-message", !readingLatest()));
+$("latest-message").onclick = () => {
+  messages.focus({ preventScroll: true });
+  messages.scrollTop = messages.scrollHeight;
+};
+
+function updateConversation(turns) {
+  const follow = !messages.childElementCount || readingLatest();
+  show("conversation", turns.length > 0);
+  if (!turns.length) {
+    messages.replaceChildren();
+    return;
+  }
+  for (const [index, turn] of turns.entries()) {
+    let pair = messages.children[index];
+    if (!pair) {
+      pair = document.createElement("div");
+      for (const [role, speaker] of [["user", "You"], ["assistant", "ArchiMind"]]) {
+        const bubble = document.createElement("div");
+        bubble.className = "chat-bubble " + role;
+        const label = document.createElement("strong");
+        label.textContent = speaker;
+        const text = document.createElement("p");
+        bubble.append(label, text);
+        pair.append(bubble);
+      }
+      pair.firstElementChild.lastElementChild.textContent = turn.prompt;
+      messages.append(pair);
+    }
+    const reply = pair.lastElementChild;
+    const label = turn.revision ? "ArchiMind · Revision " + turn.revision : "ArchiMind";
+    if (reply.firstElementChild.textContent !== label) reply.firstElementChild.textContent = label;
+    if (reply.lastElementChild.textContent !== turn.reply) reply.lastElementChild.textContent = turn.reply;
+  }
+  if (follow) messages.scrollTop = messages.scrollHeight;
+  show("latest-message", !readingLatest());
+}
 function updateEvents(state) {
   const events = state.events || [];
   $("events").replaceChildren(
@@ -468,6 +509,7 @@ function updateEvents(state) {
 }
 async function showSnapshot(state, { force = false } = {}) {
   snapshot = state;
+  updateConversation(shared ? [] : state.conversation || []);
   const live = display === "session";
   if (live) {
     const justBuilt = state.home && state.revision !== lastRevision && !force;
@@ -535,7 +577,6 @@ async function showSnapshot(state, { force = false } = {}) {
   const brief = $("brief");
   const revisedBrief = state.revision > 0 && brief.dataset.base !== String(state.revision);
   if (revisedBrief) {
-    if (!force || !brief.value.trim()) brief.value = "";
     $("brief").placeholder = revisionSuggestions(state.home)[0][1];
     brief.dataset.base = String(state.revision);
     selectedExample = null;
@@ -579,6 +620,7 @@ async function refresh(force = false) {
         localStorage.removeItem(storeKey);
         session = null;
         snapshot = null;
+        updateConversation([]);
         formState();
       }
     } else {
@@ -628,9 +670,10 @@ async function submit(event) {
       body: { ...input, id: requestedBody.id },
     });
     requestedBody = null;
+    $("brief").value = "";
+    selectedExample = null;
     liveScene();
     await showSnapshot(state, { force: true });
-    focusStage();
     await refresh();
   } catch (error) {
     updateCat();
