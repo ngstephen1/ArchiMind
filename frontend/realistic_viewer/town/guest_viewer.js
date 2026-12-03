@@ -57,6 +57,8 @@ export function drawSheet(canvas, home, mode, floorId) {
     for (const e of home.elements.filter(
       (e) =>
         e.level_id === level.id &&
+        (e.kind !== "wall" ||
+          (e.z <= level.z + 1.2 && e.z + e.height > level.z + 1.2)) &&
         ["wall", "furniture", "stair", "window", "door"].includes(e.kind),
     )) {
       const color = home.materials[e.material]?.color || "#b0a695";
@@ -481,6 +483,7 @@ export function modelViewer(canvas, onLevel) {
     return {
       position: camera.position.clone(),
       rotation: camera.rotation.clone(),
+      stair: activeStair,
       target: orbit.target.clone(),
       yaw,
       pitch,
@@ -488,6 +491,28 @@ export function modelViewer(canvas, onLevel) {
   }
   function restorePose(p) {
     if (!p) return;
+    if (mode === "walk" && p.stair) {
+      const fields = [
+        "id",
+        "from_level",
+        "to_level",
+        "x",
+        "y",
+        "width",
+        "depth",
+        "bottom_z",
+        "top_z",
+        "landing_y",
+        "landing_z",
+        "landing_depth",
+        "steps",
+      ];
+      const matched = home.stairs?.find((s) =>
+        fields.every((key) => s[key] === p.stair[key]),
+      );
+      if (!matched) return; // The new stair changed. Stay at the safe floor entry.
+      activeStair = matched;
+    }
     camera.position.copy(p.position);
     camera.rotation.copy(p.rotation);
     orbit.target.copy(p.target);

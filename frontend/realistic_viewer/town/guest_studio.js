@@ -83,6 +83,7 @@ let session = null,
   profile = "glass-hall";
 let display = "example",
   mode = "render",
+  displayedDrawing = "elevation",
   selectedExample = null,
   requestBusy = false,
   timer = null,
@@ -281,17 +282,30 @@ async function loadLiveRender(n) {
     );
   return renderLoads.get(n);
 }
+function outputAvailable(n, kind) {
+  if (display === "example") return true;
+  const status = snapshot?.exports?.[n]?.status;
+  if (status) return status === "ready";
+  return n === snapshot?.revision
+    ? Boolean(snapshot.outputs[kind])
+    : Boolean(n && n < snapshot?.revision);
+}
 function outputButtons() {
-  const example = display === "example";
-  const older = revision > 0 && revision < snapshot?.revision;
-  const render =
-    example ||
-    Boolean(renderUrls.has(revision)) ||
-    (!older && Boolean(snapshot?.outputs?.render));
-  const book = example || older || Boolean(snapshot?.outputs?.book);
-  show("output-links", render || book);
+  const render = outputAvailable(revision, "render");
+  const book = outputAvailable(revision, "book");
+  const retry =
+    display === "session" &&
+    !shared &&
+    snapshot?.can_edit &&
+    snapshot?.exports?.[revision]?.can_retry;
+  show("output-links", render || book || retry);
   show("save-render", render);
   show("save-book", book);
+  show("retry-exports", retry);
+}
+function showDrawing(drawing) {
+  displayedDrawing = drawing;
+  drawSheet($("drawing"), home, displayedDrawing, floorId);
 }
 function drawView() {
   const replay = !$("replay").hidden;
@@ -319,9 +333,12 @@ function drawView() {
   show("drawing", has && ["plan", "elevation"].includes(actual));
   const empty = $("hero").hidden && $("drawing").hidden && !is3d;
   show("stage-empty", empty);
-  $("stage-empty").textContent = has
-    ? "The finished render is being prepared. Explore the walkthrough or floor plan."
-    : "The model will appear when its geometry is ready.";
+  $("stage-empty").textContent =
+    snapshot?.exports?.[revision]?.status === "failed" && display === "session"
+      ? "The render could not be finished for this revision. The saved walkthrough is available."
+      : has
+        ? "The finished render is being prepared. Explore the walkthrough or floor plan."
+        : "The model will appear when its geometry is ready.";
   show("walk-pad", actual === "walk" && has);
   show(
     "floor",
@@ -333,7 +350,7 @@ function drawView() {
     btn.setAttribute("aria-pressed", String(btn.dataset.mode === actual));
     btn.disabled = !has && btn.dataset.mode !== "render";
   });
-  if (!$("drawing").hidden) drawSheet($("drawing"), home, actual, floorId);
+  if (!$("drawing").hidden) showDrawing(actual);
   if (is3d) {
     try {
       engine ??= modelViewer($("model"), selectFloor);
@@ -343,7 +360,7 @@ function drawView() {
       show("model", false);
       show("walk-pad", false);
       show("drawing", true);
-      drawSheet($("drawing"), home, "plan", floorId);
+      showDrawing("plan");
       $("view-hint").textContent =
         "3D is unavailable on this device. Showing the floor plan.";
       outputButtons();
@@ -435,8 +452,8 @@ async function showSnapshot(state, { force = false } = {}) {
     }
     updateEvents(state);
     if (
-      state.outputs.render &&
-      revision === state.revision &&
+      revision > 0 &&
+      outputAvailable(revision, "render") &&
       !renderUrls.has(revision)
     ) {
       const epoch = viewEpoch;
@@ -513,7 +530,12 @@ async function refresh(force = false) {
     }
     await showSnapshot(state, { force });
     intervalMs = 1600;
-    if (busyStates.includes(state.status))
+    if (
+      busyStates.includes(state.status) ||
+      Object.values(state.exports || {}).some(
+        (entry) => entry.status === "rendering",
+      )
+    )
       timer = setTimeout(() => refresh(), intervalMs);
   } catch (e) {
     notify(e.message);
@@ -590,7 +612,8 @@ async function chooseRevision(n) {
     : null;
   revision = n;
   establishHome(row.home, true);
-  if (mode === "render") await loadLiveRender(n);
+  if (mode === "render" && outputAvailable(n, "render"))
+    await loadLiveRender(n);
   if (epoch === viewEpoch) {
     drawView();
     if (pose && floorId === oldFloor) engine.restorePose(pose);
@@ -599,14 +622,15 @@ async function chooseRevision(n) {
 async function download(file) {
   const example = display === "example";
   const name = file === "render.png" ? "png" : "pdf";
-  const blob = example ? null : await getAsset(revision, file);
+  const requestedRevision = revision;
+  const blob = example ? null : await getAsset(requestedRevision, file);
   const a = document.createElement("a");
   a.href = example
     ? "./examples/" + profile + "." + name
     : URL.createObjectURL(blob);
   a.download = example
     ? profile + "." + name
-    : "ArchiMind-r" + revision + "." + name;
+    : "ArchiMind-r" + requestedRevision + "." + name;
   a.click();
   if (blob) setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
@@ -644,6 +668,23 @@ $("revision-choice").onchange = safe(() =>
 );
 $("save-render").onclick = safe(() => download("render.png"));
 $("save-book").onclick = safe(() => download("book.pdf"));
+$("retry-exports").onclick = safe(async () => {
+  const n = revision;
+  if (shared || !snapshot?.can_edit || !snapshot.exports?.[n]?.can_retry)
+    return;
+  $("retry-exports").disabled = true;
+  try {
+    const updated = await api(
+      privatePath("/revisions/" + n + "/retry-exports"),
+      { body: {} },
+    );
+    await showSnapshot(updated);
+    notify("Preparing the render and book for revision " + n + ".");
+    await refresh();
+  } finally {
+    $("retry-exports").disabled = false;
+  }
+});
 $("share").onclick = safe(async () => {
   const link = new URL("./studio.html", location.href);
   link.hash = new URLSearchParams({
@@ -669,7 +710,7 @@ all("[data-mode]").forEach(
         mode === "render" &&
         display === "session" &&
         revision &&
-        (snapshot?.outputs?.render || revision < snapshot?.revision)
+        outputAvailable(revision, "render")
       )
         await loadLiveRender(revision);
       drawView();
@@ -714,13 +755,7 @@ all("[data-action]").forEach(
     })),
 );
 new ResizeObserver(() => {
-  if (!$("drawing").hidden && home)
-    drawSheet(
-      $("drawing"),
-      home,
-      mode === "plan" ? "plan" : "elevation",
-      floorId,
-    );
+  if (!$("drawing").hidden && home) showDrawing(displayedDrawing);
 }).observe($("stage"));
 window.addEventListener("hashchange", (event) => {
   const isPrivate = (value) =>
