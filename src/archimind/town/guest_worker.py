@@ -5,6 +5,7 @@ import logging
 import os
 import threading
 import time
+from pathlib import Path
 from uuid import uuid4
 
 from archimind.agents.requirements_agent import DEFAULT_MODEL, _client
@@ -20,6 +21,11 @@ Return a complete bounded design spec including every requested supported room o
 Room scope is one room, apartment is one level, houses have 1-5 levels. Use 1 to 6 rooms per level.
 Single-room envelopes are 3–15m each side; multiroom width is 9–28m, depth 8–24m. Choose feasible
 dimensions within those ranges when none are supplied. For modelled dimensions, do not infer site measurements.
+When a reference example is provided, start from its supplied spec and preserve its building scale,
+floor count, facade, and room program unless the visitor asks to change them.
+Supported edits are rooms and floor assignments, front/garden placement, dining seats, shell size,
+room or building finishes, and screen privacy. If a change cannot be expressed in that model,
+ask for clarification. Renaming a title or room cannot stand in for a requested visual change.
 For editing, change only fields necessary for the request. Preserve existing stable room ids and
 unchanged floors. Use concise lowercase hyphenated ids, unique across the entire building. A request to
 increase upper landing privacy should add the upper floor to private_screen_floors and retain ground glazing.
@@ -49,6 +55,11 @@ def interpret(prompt, example, previous):
         "example": example,
         "current_design": previous["spec"] if previous else None,
     }
+    if example and previous is None:
+        catalog = (
+            Path(__file__).resolve().parents[1] / "assets" / "guest_showcases.json"
+        )
+        data["reference_design"] = json.loads(catalog.read_text())[example]
     with _client(os.environ["OPENAI_API_KEY"]) as client:
         reply = client.responses.create(
             model=MODEL,
@@ -158,6 +169,28 @@ def heartbeat(stop, key):
             log.exception("Could not renew guest worker claim.")
 
 
+def scene_changed(before, after):
+    """Compare the parts that actually reach the walkthrough and renderer."""
+
+    def visible(home):
+        return [
+            (
+                part["shape"],
+                part["x"],
+                part["y"],
+                part["z"],
+                part["width"],
+                part["depth"],
+                part["height"],
+                part["yaw"],
+                home["materials"][part["material"]],
+            )
+            for part in home["elements"]
+        ]
+
+    return visible(before) != visible(after)
+
+
 def work_once():
     task = claim()
     if task is None:
@@ -182,9 +215,10 @@ def work_once():
             from .guest_geometry import build_design
 
             home = build_design(task["spec"], previous=task["previous"])
-            if task["previous"] and home["spec"] == task["previous"]["spec"]:
+            if task["previous"] and not scene_changed(task["previous"], home):
                 raise db.Problem(
-                    "This request would leave the design unchanged. Describe the room or finish to change."
+                    "The request produced no visible change. Specify the room, floor, "
+                    "seating, finish or screen you want to change."
                 )
             home["revision"] = task["base"] + 1
             columns, values = "home=?", [json.dumps(home)]

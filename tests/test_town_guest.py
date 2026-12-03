@@ -30,7 +30,23 @@ def demo(tmp_path, monkeypatch):
     monkeypatch.setattr(
         guest_geometry,
         "build_design",
-        lambda spec, previous: {"spec": spec},
+        lambda spec, previous: {
+            "spec": spec,
+            "elements": [
+                {
+                    "shape": "box",
+                    "x": 0,
+                    "y": 0,
+                    "z": 0,
+                    "width": 1,
+                    "depth": 1,
+                    "height": 1,
+                    "yaw": 0,
+                    "material": "paint",
+                }
+            ],
+            "materials": {"paint": {"color": spec["title"]}},
+        },
         raising=False,
     )
     monkeypatch.setattr(
@@ -187,3 +203,28 @@ def test_invalid_request_id_returns_client_error(demo):
             ).status_code
             == 400
         )
+
+
+def test_reference_programs_match_public_recordings_and_check_visible_edits():
+    import json
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    catalog = json.loads(
+        (root / "src/archimind/assets/guest_showcases.json").read_text()
+    )
+    assert set(catalog) == {"glass-hall", "split-level"}
+    for key, reference in catalog.items():
+        recorded = json.loads(
+            (root / f"frontend/realistic_viewer/town/examples/{key}.json").read_text()
+        )
+        assert reference == {name: recorded[name] for name in ("spec", "prompt")}
+    old = guest_geometry.build_design(catalog["glass-hall"]["spec"])
+    renamed = guest_geometry.build_design(
+        dict(old["spec"], title="Different title"), previous=old
+    )
+    assert not guest_worker.scene_changed(old, renamed)
+    private = guest_geometry.build_design(
+        dict(old["spec"], private_screen_floors=[2]), previous=old
+    )
+    assert guest_worker.scene_changed(old, private)
