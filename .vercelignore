@@ -33,3 +33,5 @@
 !docs/assets/python.svg
 !src/archimind/_viewer_assets/packs/
 !src/archimind/_viewer_assets/packs/**
+!frontend/realistic_viewer/town/christmas/
+!frontend/realistic_viewer/town/christmas/**

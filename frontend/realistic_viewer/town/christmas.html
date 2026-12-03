@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Christmas Studio House · ArchiMind</title>
+    <link rel="stylesheet" href="./christmas.css" />
+  </head>
+  <body>
+    <header>
+      <a href="./studio.html#examples">← ArchiMind Studio</a
+      ><a href="./christmas/handout.pdf">Original 16-page handout ↗</a>
+    </header>
+    <main>
+      <div class="title">
+        <div>
+          <small>EDITABLE HOUSE</small>
+          <h1>Christmas Studio House</h1>
+        </div>
+        <strong id="revision"></strong>
+      </div>
+      <section class="layout">
+        <div>
+          <div class="viewer">
+            <canvas
+              tabindex="0"
+              aria-label="Room panorama. Drag or use arrow keys to look around."
+            ></canvas
+            ><img id="plate" hidden alt="Current room render" /><span
+              id="view-label"
+            ></span>
+          </div>
+          <div class="controls">
+            <button id="walk" aria-pressed="true">360° walkthrough</button
+            ><button id="still" aria-pressed="false">Camera render</button
+            ><a id="download" download>Download room image ↓</a>
+          </div>
+          <nav id="rooms" aria-label="Visit a room"></nav>
+        </div>
+        <aside>
+          <small>DESIGN CHAT</small>
+          <h2>Dress the house</h2>
+          <p>
+            Add or remove the salon tree, study wreath, and kitchen table
+            setting. Changes are saved on this device.
+          </p>
+          <div id="history" role="log"></div>
+          <form>
+            <label for="message">Your edit</label
+            ><textarea
+              id="message"
+              required
+              placeholder="Hang a wreath in the study"
+            ></textarea
+            ><button class="primary">Apply edit ↗</button>
+          </form>
+          <div id="suggestions"></div>
+          <p role="status" id="status"></p>
+          <button id="book">Download revision book ↓</button>
+        </aside>
+      </section>
+    </main>
+    <script type="module" src="./christmas.js"></script>
+  </body>
+</html>
