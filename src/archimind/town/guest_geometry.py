@@ -1475,13 +1475,13 @@ def build_design(spec: dict, *, previous: dict | None = None) -> dict:
             if room.get("flooring") == "terracotta-tile":
                 # Model 400 mm tiles with continuous grout in both the viewer and Cycles.
                 for axis in ("width", "depth"):
-                    for i in range(1, math.ceil((room[axis] - 0.12) / 0.40)):
+                    for seam in range(1, math.ceil((room[axis] - 0.12) / 0.40)):
                         along_x = axis == "width"
                         m.part(
                             "floor",
                             "stone",
-                            room["x"] + 0.06 + (i * 0.40 if along_x else 0),
-                            room["y"] + 0.06 + (0 if along_x else i * 0.40),
+                            room["x"] + 0.06 + (seam * 0.40 if along_x else 0),
+                            room["y"] + 0.06 + (0 if along_x else seam * 0.40),
                             z + 0.024,
                             0.005 if along_x else room["width"] - 0.12,
                             room["depth"] - 0.12 if along_x else 0.005,

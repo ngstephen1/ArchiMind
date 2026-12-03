@@ -46,7 +46,8 @@ export function drawSheet(canvas, home, mode, floorId) {
   ctx.fillStyle = ink;
   if (plan) {
     for (const room of level.rooms) {
-      ctx.fillStyle = "#ebe5d9";
+      const floor = home.elements.find(e => e.kind === "floor" && e.room_id === room.id && e.level_id === level.id);
+      ctx.fillStyle = home.materials[floor?.material]?.color || "#ebe5d9";
       ctx.fillRect(
         X(room.x),
         Y(room.y + room.depth),
@@ -63,12 +64,19 @@ export function drawSheet(canvas, home, mode, floorId) {
     )) {
       const color = home.materials[e.material]?.color || "#b0a695";
       ctx.fillStyle = e.kind === "wall" ? ink : color;
-      ctx.fillRect(
-        X(e.x),
-        Y(e.y + e.depth),
-        Math.max(e.width * scale, 0.6),
-        Math.max(e.depth * scale, 0.6),
-      );
+      const width = Math.max(e.width * scale, 0.6);
+      const depth = Math.max(e.depth * scale, 0.6);
+      ctx.save();
+      ctx.translate(X(e.x + e.width / 2), Y(e.y + e.depth / 2));
+      ctx.rotate(-(e.yaw || 0) * Math.PI / 180);
+      if (e.shape === "cylinder" || e.shape === "sphere") {
+        ctx.beginPath();
+        ctx.ellipse(0, 0, width / 2, depth / 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillRect(-width / 2, -depth / 2, width, depth);
+      }
+      ctx.restore();
     }
     for (const room of level.rooms) {
       const text = room.label || room.kind,
