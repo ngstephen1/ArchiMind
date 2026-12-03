@@ -90,16 +90,21 @@ def transaction():
 
 
 def initialize():
+    from .guest import TABLES
+
     with transaction() as q:
         if os.getenv("DATABASE_URL"):
             q("CREATE SCHEMA IF NOT EXISTS archimind_town")
             q("REVOKE ALL ON SCHEMA archimind_town FROM PUBLIC, anon, authenticated")
+        for table, fields in TABLES.items():
+            q(f"CREATE TABLE IF NOT EXISTS {table} ({fields})")
         for statement in SCHEMA:
             q(statement)
         if os.getenv("DATABASE_URL"):
             # Only the server DB role accesses these tables. Public Supabase clients
             # have neither table grants nor row policies granting direct access.
             for table in [
+                *TABLES,
                 "projects",
                 "town_bookmarks",
                 "revisions",
@@ -186,7 +191,10 @@ def model_calls_used(q, day):
     reviews = q(
         "SELECT count(*) FROM town_decision_checks WHERE created>=?", (day,)
     ).fetchone()[0]
-    return jobs + reviews
+    guest = q(
+        "SELECT count(*) FROM guest_ai_reservations WHERE created>=?", (day,)
+    ).fetchone()[0]
+    return jobs + reviews + guest
 
 
 def enqueue(owner, req, *, existing_transaction=None):
