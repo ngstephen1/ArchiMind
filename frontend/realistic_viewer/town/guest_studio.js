@@ -16,46 +16,47 @@ const examples = {
   },
 };
 const suggestions = [
-  "Design a 6 × 5 metre Japandi dining room with deep blue walls, oak floors and one round table for four.",
-  "Design a 5 × 4 metre walnut study. Leave a 90 cm passage on the hall side.",
-  "Design a 15 × 12 metre two-bedroom apartment. Put a table for six in the kitchen-dining room, a study on the garden side and a living room at the front.",
-  examples["glass-hall"].prompt,
-  examples["split-level"].prompt,
+  ["Japandi dining room", "Design a 6 × 5 metre Japandi dining room with deep blue walls, oak floors and one round table for four."],
+  ["Ceramic artist’s townhouse", "Design a five-storey, 14 × 12 metre townhouse. Put a ceramics studio on floor 1, a dining room with an oval table for eight on floor 2, a living room on floor 3, a library and guest bedroom on floor 4, and a private bedroom on floor 5."],
+  ["Coastal supper club", "Design a 15 × 12 metre coastal apartment with a kitchen-dining room at the front. Seat six at one rectangular table. Place a study and bedroom on the garden side."],
+  ["Walnut reading room", "Design a 5 × 4 metre library with walnut flooring, warm ivory walls and a desk. Keep a 90 cm passage on the hall side of the desk."],
+  ["Two-storey family home", "Design a 14 × 12 metre mid-century house. Put a kitchen-dining room and living room downstairs and two bedrooms and a study upstairs."],
+  ["Industrial ceramics studio", "Design a 7 × 6 metre industrial studio with concrete flooring, clay-pink walls and a work desk. Leave a 120 cm clear passage beside the desk."],
+  ["Terracotta breakfast room", "Design a 6 × 5 metre kitchen-dining room with terracotta tile, olive walls and one oval table for four."],
+  ["Apartment for two remote workers", "Design a 16 × 12 metre apartment with two separate studies, a bedroom, a living room and a kitchen-dining room for four. Give the studies different wall colors."],
+  ["Quiet guest suite", "Design a 6 × 5 metre guest bedroom with sage walls, oak floors and a Japandi palette."],
+  ["Three-storey library house", "Design a three-storey house on a 13 × 11 metre footprint. Put a salon and dining room on floor 1, a library and study on floor 2, and two bedrooms on floor 3."],
+  [examples["glass-hall"].title, examples["glass-hall"].prompt, "glass-hall"],
+  [examples["split-level"].title, examples["split-level"].prompt, "split-level"],
 ];
 function revisionSuggestions(design) {
-  const program = design?.spec;
-  if (!program?.rooms?.length)
-    return ["Change the material palette to walnut."];
+  const rooms = design.spec.rooms;
+  const study = rooms.find(r => ["study", "library", "studio"].includes(r.kind));
+  const dining = rooms.find(r => ["dining", "kitchen-dining"].includes(r.kind));
+  const room = (dining || study || rooms[0]).label;
   const options = [];
-  const study = program.rooms.find((r) =>
-    ["study", "library", "studio"].includes(r.kind),
-  );
-  if (study) {
-    const cm = study.clear_passage_m === 0.9 ? 100 : 90;
-    options.push(
-      `Keep a ${cm} cm clear passage on the hall side of the ${study.label}.`,
-    );
-  }
-  const dining = program.rooms.find((r) =>
-    ["dining", "kitchen-dining"].includes(r.kind),
-  );
   if (dining) {
-    const seats = dining.seats === 6 ? 4 : 6;
-    options.push(
-      `Set one table for ${seats} in the ${dining.label}. Keep the other rooms as they are.`,
-    );
+    const shape = dining.table_shape === "oval" ? "round" : "oval";
+    options.push(["Change the table shape", `Use one ${shape} table in the ${dining.label}. Keep the seating count and floor finish.`],
+      ["Change dining capacity", `Seat ${dining.seats === 6 ? 4 : 6} at one table in the ${dining.label}. Keep the other rooms as saved.`]);
   }
-  if (design.levels.length > 1 && design.archetype === "glass-hall") {
-    options.push(
-      "Add privacy screening to the upper landing and keep the ground-floor hall glazed.",
-    );
-  }
-  const room = study || dining || program.rooms[0];
-  const existing = room.finish === "inherit" ? program.palette : room.finish;
-  options.push(
-    `Use a ${existing === "walnut" ? "sage" : "walnut"} palette in the ${room.label} and keep its dimensions.`,
-  );
-  return options;
+  if (study) options.push(["Adjust the desk passage", `Leave a ${study.clear_passage_m === 0.9 ? 100 : 90} cm passage beside the desk in the ${study.label}. Keep its floor area.`]);
+  if (design.levels.length > 1 && design.archetype === "glass-hall")
+    options.push(["Screen the upper landing", "Add privacy screening to the upper landing and keep the ground-floor hall glazed."]);
+  return [...options,
+    ["Walnut and olive", `Give the ${room} walnut floors and muted olive walls. Keep its furniture layout.`],
+    ["Terracotta tile", `Lay terracotta tile in the ${room}. Preserve the walls and furniture.`],
+    ["Industrial concrete", `Restyle the ${room} with an industrial palette and concrete floors.`],
+    ["Ink-blue walls", `Paint only the ${room} ink blue (#30465B). Keep its floor finish and furniture.`],
+    ["Whole-home Japandi", "Use a Japandi style throughout the design. Preserve all room assignments and seating counts."],
+    ["Warm mid-century", "Use mid-century finishes throughout, with walnut floors. Keep the footprint and room arrangement."],
+    ["Coastal palette", `Use a coastal palette in the ${room} with pale blue walls and oak flooring.`],
+    ["Clay and cream", `Paint the ${room} warm cream (#F2E6CF) and install terracotta flooring.`],
+    ["Sage and oak", `Give the ${room} sage walls (#889681) and an oak floor. Keep the existing dimensions.`],
+    ["Charcoal finish", `Apply a charcoal furniture palette in the ${room} and keep its current flooring.`],
+    ["Walnut throughout", "Use walnut flooring throughout. Preserve each room’s wall color and keep every room on its current floor."],
+    ["Soft plaster tones", "Paint the walls throughout warm ivory (#E8E1D3). Keep the existing floor materials and furniture."],
+  ].slice(0, 12);
 }
 const stages = [
   "Elevation drawing",
@@ -91,7 +92,6 @@ let display = "example",
   timer = null,
   playing = null;
 let viewEpoch = 0,
-  promptIndex = 0,
   renderUrls = new Map(),
   renderLoads = new Map(),
   lastStatus = "",
@@ -536,8 +536,7 @@ async function showSnapshot(state, { force = false } = {}) {
   const revisedBrief = state.revision > 0 && brief.dataset.base !== String(state.revision);
   if (revisedBrief) {
     if (!force || !brief.value.trim()) brief.value = "";
-    $("brief").placeholder = revisionSuggestions(state.home)[0];
-    promptIndex = 0;
+    $("brief").placeholder = revisionSuggestions(state.home)[0][1];
     brief.dataset.base = String(state.revision);
     selectedExample = null;
   }
@@ -675,14 +674,31 @@ async function download(file) {
   if (blob) setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 $("design-form").addEventListener("submit", safe(submit));
+const promptPicker = $("prompt-picker");
 $("suggest").onclick = () => {
-  const choices = snapshot?.revision
-    ? revisionSuggestions(snapshot.home)
-    : suggestions;
-  $("brief").value = choices[promptIndex++ % choices.length];
-  selectedExample = null;
-  $("brief").focus();
+  const editing = Boolean(snapshot?.home?.spec?.rooms?.length);
+  const choices = editing ? revisionSuggestions(snapshot.home) : suggestions;
+  $("picker-title").textContent = editing ? "Try an edit" : "Start with a design brief";
+  $("prompt-options").replaceChildren(...choices.map(([title, prompt, example]) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    const name = document.createElement("strong");
+    name.textContent = title;
+    const body = document.createElement("span");
+    body.textContent = prompt;
+    button.append(name, body);
+    button.onclick = () => {
+      $("brief").value = prompt;
+      requestedBody = null;
+      selectedExample = example || null;
+      promptPicker.close();
+      $("brief").focus();
+    };
+    return button;
+  }));
+  promptPicker.showModal();
 };
+$("close-picker").onclick = () => promptPicker.close();
 $("brief").addEventListener("input", () => {
   requestedBody = null;
 });
