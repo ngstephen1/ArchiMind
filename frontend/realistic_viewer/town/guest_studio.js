@@ -208,7 +208,7 @@ function formState() {
     ? "Generate revision "
     : "Generate design ";
   $("brief-label").textContent = edit
-    ? "Your chat revision"
+    ? `Your next edit to revision ${snapshot.revision}`
     : "Your design brief";
   $("allowance").textContent = edit
     ? "Each saved revision updates the walkthrough, render and book."
@@ -255,7 +255,8 @@ function setSceneHeader() {
   const compare = $("revision-choice");
   compare.hidden = display === "example" || !(snapshot?.revision >= 2);
   const latest = snapshot?.revision || 0;
-  if (compare.options.length !== latest) {
+  if (compare.dataset.latest !== String(latest)) {
+    compare.dataset.latest = String(latest);
     compare.replaceChildren(...Array.from({length: latest}, (_, i) =>
       new Option("Revision " + (i + 1) + (i + 1 === latest ? " · Latest" : ""), String(i + 1))));
   }
