@@ -4,9 +4,11 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 from reportlab.lib.colors import HexColor
@@ -204,7 +206,14 @@ def client_book(home, png):
     return out.getvalue()
 
 
-def build_outputs(home):
+def sample_progress(line):
+    match = re.search(r"\bSample (\d+)/(\d+)\b", line, re.I)
+    if match and int(match[2]) > 0:
+        return min(100, 100 * int(match[1]) // int(match[2]))
+    return None
+
+
+def build_outputs(home, report_progress=None):
     with tempfile.TemporaryDirectory(prefix="archimind-guest-") as directory:
         work = Path(directory)
         model = work / "home.json"
@@ -233,17 +242,39 @@ def build_outputs(home):
                     "Configure a Blender executable or a Python environment with bpy."
                 )
             command = [python, str(script)]
-        with (work / "cycles.log").open("w+") as log:
-            result = subprocess.run(
+        log_path = work / "cycles.log"
+        with log_path.open("w") as log, log_path.open() as reader:
+            with subprocess.Popen(
                 [*command, str(model), str(image)],
                 cwd=work,
                 stdout=log,
                 stderr=subprocess.STDOUT,
-                timeout=360,
-                check=False,
-            )
-            if result.returncode or not image.is_file():
-                log.seek(0)
-                raise RuntimeError(f"Blender render failed: {log.read()[-1500:]}")
+            ) as process:
+                deadline = time.monotonic() + 360
+                last = -1
+                try:
+                    while process.poll() is None:
+                        if time.monotonic() >= deadline:
+                            raise TimeoutError("Blender render timed out")
+                        try:
+                            process.wait(timeout=1)
+                        except subprocess.TimeoutExpired:
+                            pass
+                        for line in reader:
+                            progress = sample_progress(line)
+                            if (
+                                report_progress
+                                and progress is not None
+                                and progress > last
+                            ):
+                                report_progress(progress)
+                                last = progress
+                finally:
+                    if process.poll() is None:
+                        process.kill()
+                if process.returncode or not image.is_file():
+                    raise RuntimeError(
+                        f"Blender render failed: {log_path.read_text()[-1500:]}"
+                    )
         png = image.read_bytes()
         return png, client_book(home, png)

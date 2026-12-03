@@ -278,7 +278,16 @@ def work_once():
         else:
             from .guest_outputs import build_outputs
 
-            png, pdf = build_outputs(task["home"])
+            def record_samples(percent):
+                events = json.loads(task["events"])
+                events[-1]["samples_percent"] = percent
+                with db.transaction() as q:
+                    q(
+                        "UPDATE guest_tasks SET events=? WHERE session=? AND id=? AND claim=?",
+                        (json.dumps(events), *key),
+                    )
+
+            png, pdf = build_outputs(task["home"], record_samples)
             if not png.startswith(b"\x89PNG\r\n\x1a\n") or not pdf.startswith(b"%PDF-"):
                 raise RuntimeError("Invalid render output")
             columns, values = "png=?,pdf=?", [png, pdf]

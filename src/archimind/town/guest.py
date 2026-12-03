@@ -144,6 +144,9 @@ def describe(q, sid, owner, known_revision=0):
         "remaining_edits": int(owner and number < 2),
         "status": task[0] if task else "empty",
         "events": events,
+        "render_progress": events[-1].get("samples_percent")
+        if events and task[0] == "rendering"
+        else None,
         "error": error,
         "exports": {
             str(base + 1): {

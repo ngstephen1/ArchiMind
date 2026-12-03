@@ -56,7 +56,7 @@ def demo(tmp_path, monkeypatch):
     monkeypatch.setattr(
         guest_outputs,
         "build_outputs",
-        lambda home: (
+        lambda home, progress: (
             b"\x89PNG\r\n\x1a\n" + str(home["revision"]).encode(),
             b"%PDF-1.7" + str(home["revision"]).encode(),
         ),
@@ -360,7 +360,7 @@ def test_only_owner_can_retry_failed_saved_exports_without_spend_or_edit(
     url, owner, viewer = session(demo)
     original = guest_outputs.build_outputs
 
-    def broken(_):
+    def broken(_, progress):
         raise RuntimeError("Worker unavailable")
 
     monkeypatch.setattr(guest_outputs, "build_outputs", broken)
@@ -443,3 +443,9 @@ def test_guest_revision_uses_pilot_budget_after_town_daily_cap(demo, monkeypatch
     with service.transaction() as q:
         assert service.model_calls_used(q, 0) == 0
         assert q("SELECT COUNT(*) FROM guest_ai_reservations").fetchone()[0] == 2
+
+
+def test_cycles_sample_percent():
+    assert guest_outputs.sample_progress("Scene | Sample 3/12") == 25
+    assert guest_outputs.sample_progress("Building BVH") is None
+    assert guest_outputs.sample_progress("Sample 0/0") is None
