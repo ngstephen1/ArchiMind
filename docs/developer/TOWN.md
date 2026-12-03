@@ -14,6 +14,8 @@ Try “Design a 5 × 4 m walnut study with the desk at the front.” Then ask �
 
 For a local guest run, install Town requirements and Blender, configure the worker's OpenAI access and shared daily Town limits, and set `TOWN_GUEST_ENABLED=1` before starting the launcher below. Open `/studio.html`. An available Blender executable, `TOWN_BLENDER_BIN`, or a Python environment with the matching Blender `bpy` package via `TOWN_BPY_PYTHON` is required for new images. To reproduce both packaged model, image and book sets, run `.venv/bin/python scripts/build_guest_examples.py` from the root. Use `--models-only` to rebuild the geometry alone.
 
+The public worker uses the existing Town daily model-call allowance, shared with signed-in jobs. The launch configuration has nine calls per UTC day. Submitted generation and revision requests each reserve one call. Reading, sharing, replaying or downloading a saved result uses none. The guest ledger allows at most 100 reservations over the pilot's lifetime. Exhausted limits appear in the live form and the packaged examples remain available.
+
 ## Run from the repository
 
 Use Node 20 or later and the project's Python 3.11+ environment. With dependencies already installed, only the last command is needed.

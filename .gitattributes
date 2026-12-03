@@ -7,3 +7,5 @@ src/archimind/_viewer_assets/furniture/CC0-1.0.txt -whitespace
 *.glb binary
 *.hdr binary
 *.webp binary
+
+frontend/realistic_viewer/town/examples/*.pdf binary
