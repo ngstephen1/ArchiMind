@@ -17,7 +17,7 @@ COPY services/town/requirements.txt services/town/
 RUN mkdir -p src/archimind && touch src/archimind/__init__.py && pip install --no-cache-dir -r services/town/requirements.txt
 COPY --from=cycles /opt/blender /opt/blender
 ENV PATH="/opt/blender:${PATH}"
-RUN apt-get update && apt-get install -y --no-install-recommends libsm6 && rm -rf /var/lib/apt/lists/* && blender --version
+RUN apt-get update && apt-get install -y --no-install-recommends libsm6 fonts-wqy-zenhei && rm -rf /var/lib/apt/lists/* && blender --version
 COPY src/archimind src/archimind
 COPY frontend/realistic_viewer/town/materials/meadow-4k.jpg frontend/realistic_viewer/town/materials/
 COPY services/town/serve.py services/town/serve.py

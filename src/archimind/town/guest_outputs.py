@@ -12,6 +12,9 @@ from pathlib import Path
 from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import A3, landscape
 from reportlab.lib.utils import ImageReader
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.cidfonts import UnicodeCIDFont
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
 
 PAGE_W, PAGE_H = landscape(A3)
@@ -19,6 +22,21 @@ PAPER = "#F6F2E9"
 INK = "#20382F"
 MUTED = "#597264"
 MARGIN = 56
+
+
+def _fit_label(c, text, default_font, size, available):
+    font = default_font
+    try:
+        text.encode("cp1252")
+    except UnicodeEncodeError:
+        # Embed the hosted worker's CJK TrueType subset. Local machines without
+        # it can still export Unicode using a standard PDF Asian typeface.
+        ttc = Path("/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc")
+        font = "WenQuanYi" if ttc.is_file() else "STSong-Light"
+        if font not in pdfmetrics.getRegisteredFontNames():
+            face = TTFont(font, str(ttc)) if ttc.is_file() else UnicodeCIDFont(font)
+            pdfmetrics.registerFont(face)
+    c.setFont(font, min(size, available / max(1, c.stringWidth(text, font, 1))))
 
 
 def _sheet(c, title, identity, number):
@@ -31,10 +49,7 @@ def _sheet(c, title, identity, number):
     c.drawRightString(PAGE_W - MARGIN, PAGE_H - 43, "RESIDENTIAL CONCEPT")
     c.setStrokeColor(HexColor("#bdc6b9"))
     c.line(MARGIN, PAGE_H - 58, PAGE_W - MARGIN, PAGE_H - 58)
-    c.setFont(
-        "Times-Roman",
-        min(37, (PAGE_W - 2 * MARGIN) / max(1, c.stringWidth(title, "Times-Roman", 1))),
-    )
+    _fit_label(c, title, "Times-Roman", 37, PAGE_W - 2 * MARGIN)
     c.drawString(MARGIN, PAGE_H - 107, title)
     c.setFont("Helvetica", 11)
     c.drawString(MARGIN, 30, f"Saved design   /   {identity}")
@@ -65,6 +80,8 @@ def _plans(c, home, level):
             or item["y"] + item["depth"] <= 0
             or item["y"] >= home["depth"]
         ):
+            continue
+        if item["kind"] in {"wall", "frame", "window"} and item["z"] > level["z"] + 1.2:
             continue
         if item["stage"] == "finishes" and item["height"] < 0.12:
             continue
@@ -98,14 +115,7 @@ def _plans(c, home, level):
         c.setFillColor(HexColor(INK))
         row_y = 620 - (i - 1) * 37
         room_label = f"{i:02d}   {room['label']}"
-        c.setFont(
-            "Helvetica-Bold",
-            min(
-                12,
-                (PAGE_W - right - MARGIN)
-                / max(1, c.stringWidth(room_label, "Helvetica-Bold", 1)),
-            ),
-        )
+        _fit_label(c, room_label, "Helvetica-Bold", 12, PAGE_W - right - MARGIN)
         c.drawString(right, row_y, room_label)
         c.setFont("Helvetica", 11)
         c.drawString(
