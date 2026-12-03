@@ -159,19 +159,12 @@ def describe(q, sid, owner, known_revision=0):
     }
 
 
-def allowance(q, now):
+def allowance(q):
     # Reserve $1 for each single, bounded, fixed-model request. Charges remain
     # reserved on errors or expiry; immortal reservations contain no personal data.
     used = q("SELECT COUNT(*) FROM guest_ai_reservations").fetchone()[0]
     if used >= MAX_PROVIDER_CALLS:
         raise db.Problem("The conference guest AI allowance is exhausted.", 429)
-    day = now - now % 86400
-    daily = db.model_calls_used(q, day)
-    cap = int(os.getenv("TOWN_DAILY_MODEL_CALLS", "0"))
-    reserve = int(os.getenv("TOWN_CALL_RESERVE_MICROUSD", "0"))
-    budget = int(os.getenv("TOWN_DAILY_MICROUSD", "0"))
-    if daily + 1 > cap or reserve <= 0 or (daily + 1) * reserve > budget:
-        raise db.Problem("Today's design allowance is exhausted.", 429)
 
 
 def submit(q, sid, action, data):
@@ -213,7 +206,7 @@ def submit(q, sid, action, data):
     if state["status"] in {"queued", "interpreting", "planning"}:
         raise db.Problem("A design is already in progress.", 409)
     now = int(time.time())
-    allowance(q, now)
+    allowance(q)
     seq = q(
         "SELECT COALESCE(MAX(seq),0)+1 FROM guest_tasks WHERE session=?", (sid,)
     ).fetchone()[0]

@@ -191,10 +191,7 @@ def model_calls_used(q, day):
     reviews = q(
         "SELECT count(*) FROM town_decision_checks WHERE created>=?", (day,)
     ).fetchone()[0]
-    guest = q(
-        "SELECT count(*) FROM guest_ai_reservations WHERE created>=?", (day,)
-    ).fetchone()[0]
-    return jobs + reviews + guest
+    return jobs + reviews
 
 
 def enqueue(owner, req, *, existing_transaction=None):

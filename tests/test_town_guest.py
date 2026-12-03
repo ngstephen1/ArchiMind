@@ -427,3 +427,19 @@ def test_retryable_failure_keeps_context_only_for_same_reply(
         {"request": "Keep a six-seat kitchen.", "question": "What width is the house?"}
     ]
     assert received == [[], context, context if retry_same_answer else []]
+
+
+def test_guest_revision_uses_pilot_budget_after_town_daily_cap(demo, monkeypatch):
+    url, owner, _ = session(demo)
+    demo.post(
+        url + "/design", headers=owner, json=payload(0, "Walnut study")
+    ).raise_for_status()
+    while guest_worker.work_once():
+        pass
+    monkeypatch.setenv("TOWN_DAILY_MODEL_CALLS", "0")
+    monkeypatch.setenv("TOWN_DAILY_MICROUSD", "0")
+    result = demo.post(url + "/edit", headers=owner, json=payload(1, "Coastal study"))
+    assert result.status_code == 202
+    with service.transaction() as q:
+        assert service.model_calls_used(q, 0) == 0
+        assert q("SELECT COUNT(*) FROM guest_ai_reservations").fetchone()[0] == 2
