@@ -251,3 +251,42 @@ def test_camera_frames_desks_and_chairs_inside_room_and_survives_finish_edit(sco
                     )
     r["finish"] = "terra"
     assert build_design(p, previous=home)["cameras"]["interior"] == camera
+
+
+def test_custom_dining_room_changes_floor_paint_and_geometry():
+    spec = program()
+    room = dict(
+        spec["rooms"][0],
+        kind="dining",
+        floor=1,
+        seats=4,
+        finish="inherit",
+        table_shape="round",
+        flooring="terracotta-tile",
+        wall_color="#234669",
+    )
+    spec.update(
+        scope="room",
+        width_m=6,
+        depth_m=5,
+        floor_count=1,
+        rooms=[room],
+        palette="japandi",
+        private_screen_floors=[],
+    )
+    home = build_design(spec)
+    parts = home["elements"]
+    assert any(
+        e["material"] == "terracotta-tile" and e["kind"] == "floor" for e in parts
+    )
+    assert home["materials"]["paint-234669"]["color"] == "#234669"
+    top = next(
+        e for e in parts if e["object_id"] == room["id"] + "-table" and e["width"] > 0.8
+    )
+    assert top["shape"] == "cylinder" and top["width"] == top["depth"]
+    room["table_shape"] = "oval"
+    oval = build_design(spec)["elements"]
+    assert any(
+        e["object_id"] == room["id"] + "-table" and e["width"] > e["depth"]
+        for e in oval
+    )

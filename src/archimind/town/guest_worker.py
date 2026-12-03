@@ -23,6 +23,7 @@ Single-room envelopes are 3–15m each side; multiroom width is 9–28m, depth 8
 dimensions within those ranges when none are supplied. For modelled dimensions, do not infer site measurements.
 When a reference example is provided, start from its supplied spec and preserve its building scale,
 floor count, facade, and room program unless the visitor asks to change them.
+Use the requested named style including Japandi, industrial and mid-century. Map explicit wall paint to an sRGB hex wall_color. Use inherit for unspecified paint/flooring. Oak, walnut, concrete and terracotta tile flooring are independent of wall paint. Use table_shape for rectangular, round or oval dining tables. Apply whole-home finishes to each affected room. Storeys and flooring are separate controls. Curved shells, arbitrary meshes and non-dining shape changes need clarification.
 Supported edits are rooms and floor assignments, front/garden placement, dining seats, shell size,
 room or building finishes, and screen privacy. Use seats=0 in a study, bedroom or other room without
 a dining or lounge group. Only living, salon, kitchen-dining and dining accept a positive seats count.

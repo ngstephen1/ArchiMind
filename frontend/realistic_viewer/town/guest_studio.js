@@ -16,6 +16,7 @@ const examples = {
   },
 };
 const suggestions = [
+  "Design a 6 × 5 metre Japandi dining room with deep blue walls, oak floors and one round table for four.",
   "Design a 5 × 4 metre walnut study. Leave a 90 cm passage on the hall side.",
   "Design a 15 × 12 metre two-bedroom apartment. Put a table for six in the kitchen-dining room, a study on the garden side and a living room at the front.",
   examples["glass-hall"].prompt,
