@@ -431,15 +431,17 @@ const workflowSteps = {
   ready: [4, "Your design is ready"],
 };
 let drawCat;
-function updateCat(status) {
+function updateCat(status, samples) {
   const step = workflowSteps[status];
   show("cat-progress", Boolean(step));
   if (!step) { drawCat?.(false); return; }
   const [count, title] = step;
   $("cat-label").textContent = title;
-  $("cat-percent").textContent = count * 25 + "%";
-  $("cat-meter").value = count * 25;
-  $("cat-caption").textContent = count + " of 4 workflow steps complete";
+  const hasSamples = status === "rendering" && Number.isFinite(samples);
+  const percent = hasSamples ? 75 + Math.floor(Math.min(100, Math.max(0, samples)) * 0.24) : count * 25;
+  $("cat-percent").textContent = percent + "%";
+  $("cat-meter").value = percent;
+  $("cat-caption").textContent = hasSamples ? "Cycles samples complete · " + Math.round(samples) + "%" : count + " of 4 workflow steps complete";
   if (drawCat === undefined) {
     try { drawCat = studioCat($("studio-cat")); }
     catch { drawCat = null; show("studio-cat", false); show("cat-fallback", true); }
@@ -477,7 +479,7 @@ async function showSnapshot(state, { force = false } = {}) {
       else play();
     }
     updateEvents(state);
-    updateCat(state.exports?.[revision]?.status === "rendering" && !busyStates.includes(state.status) ? "rendering" : state.status);
+    updateCat(state.exports?.[revision]?.status === "rendering" && !busyStates.includes(state.status) ? "rendering" : state.status, state.render_progress);
     if (
       revision > 0 &&
       outputAvailable(revision, "render") &&
