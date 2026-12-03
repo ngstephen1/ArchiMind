@@ -1,0 +1,214 @@
+{
+  "glass-hall": {
+    "spec": {
+      "title": "Glass Hall House",
+      "scope": "house",
+      "archetype": "glass-hall",
+      "width_m": 21.6,
+      "depth_m": 11.8,
+      "floor_count": 3,
+      "palette": "sage",
+      "screen_density": "medium",
+      "private_screen_floors": [],
+      "rooms": [
+        {
+          "id": "salon",
+          "kind": "salon",
+          "label": "Street salon",
+          "floor": 1,
+          "side": "front",
+          "seats": 4,
+          "finish": "inherit"
+        },
+        {
+          "id": "dining",
+          "kind": "kitchen-dining",
+          "label": "Kitchen and dining",
+          "floor": 1,
+          "side": "garden",
+          "seats": 6,
+          "finish": "inherit"
+        },
+        {
+          "id": "guest-suite",
+          "kind": "guest",
+          "label": "Guest suite",
+          "floor": 1,
+          "side": "front",
+          "seats": 0,
+          "finish": "inherit"
+        },
+        {
+          "id": "guest-bath",
+          "kind": "bathroom",
+          "label": "Guest bath",
+          "floor": 1,
+          "side": "garden",
+          "seats": 0,
+          "finish": "inherit"
+        },
+        {
+          "id": "reading-room",
+          "kind": "study",
+          "label": "Reading room",
+          "floor": 2,
+          "side": "front",
+          "seats": 0,
+          "finish": "walnut"
+        },
+        {
+          "id": "atelier",
+          "kind": "studio",
+          "label": "Garden atelier",
+          "floor": 2,
+          "side": "garden",
+          "seats": 0,
+          "finish": "coastal"
+        },
+        {
+          "id": "library",
+          "kind": "library",
+          "label": "Book room",
+          "floor": 2,
+          "side": "front",
+          "seats": 0,
+          "finish": "inherit"
+        },
+        {
+          "id": "family-room",
+          "kind": "living",
+          "label": "Family room",
+          "floor": 2,
+          "side": "garden",
+          "seats": 0,
+          "finish": "inherit"
+        },
+        {
+          "id": "west-bedroom",
+          "kind": "bedroom",
+          "label": "West bedroom",
+          "floor": 3,
+          "side": "front",
+          "seats": 0,
+          "finish": "inherit"
+        },
+        {
+          "id": "east-bedroom",
+          "kind": "bedroom",
+          "label": "East bedroom",
+          "floor": 3,
+          "side": "garden",
+          "seats": 0,
+          "finish": "inherit"
+        },
+        {
+          "id": "top-bath",
+          "kind": "bathroom",
+          "label": "Bath and dressing",
+          "floor": 3,
+          "side": "garden",
+          "seats": 0,
+          "finish": "inherit"
+        }
+      ]
+    },
+    "prompt": "Design a multi-floor home with a broad brick street front and a full-height glazed stair hall. Add tall screened bays on the left, narrow windows on the right, and a reading landing behind the glass."
+  },
+  "split-level": {
+    "spec": {
+      "title": "Split-Level Screen House",
+      "scope": "house",
+      "archetype": "split-level",
+      "width_m": 12.8,
+      "depth_m": 10.8,
+      "floor_count": 4,
+      "palette": "terra",
+      "screen_density": "private",
+      "private_screen_floors": [],
+      "rooms": [
+        {
+          "id": "workshop",
+          "kind": "studio",
+          "label": "Lower studio",
+          "floor": 1,
+          "side": "front",
+          "seats": 0,
+          "finish": "walnut"
+        },
+        {
+          "id": "laundry",
+          "kind": "utility",
+          "label": "Utility room",
+          "floor": 1,
+          "side": "garden",
+          "seats": 0,
+          "finish": "inherit"
+        },
+        {
+          "id": "snug",
+          "kind": "living",
+          "label": "Screened snug",
+          "floor": 2,
+          "side": "front",
+          "seats": 0,
+          "finish": "inherit"
+        },
+        {
+          "id": "guest-room",
+          "kind": "guest",
+          "label": "Guest room",
+          "floor": 2,
+          "side": "garden",
+          "seats": 0,
+          "finish": "inherit"
+        },
+        {
+          "id": "dining",
+          "kind": "kitchen-dining",
+          "label": "Kitchen and table",
+          "floor": 3,
+          "side": "front",
+          "seats": 6,
+          "finish": "inherit"
+        },
+        {
+          "id": "salon",
+          "kind": "salon",
+          "label": "Garden salon",
+          "floor": 3,
+          "side": "garden",
+          "seats": 3,
+          "finish": "sage"
+        },
+        {
+          "id": "bedroom",
+          "kind": "bedroom",
+          "label": "Main bedroom",
+          "floor": 4,
+          "side": "front",
+          "seats": 0,
+          "finish": "inherit"
+        },
+        {
+          "id": "bath",
+          "kind": "bathroom",
+          "label": "Upper bath",
+          "floor": 4,
+          "side": "garden",
+          "seats": 0,
+          "finish": "inherit"
+        },
+        {
+          "id": "study",
+          "kind": "study",
+          "label": "Screened study",
+          "floor": 4,
+          "side": "front",
+          "seats": 0,
+          "finish": "coastal"
+        }
+      ]
+    },
+    "prompt": "Design a narrow home with a street entry between floors. Stack recessed landings behind a tall privacy screen, group the windows in the brick wing, and connect the lower and upper rooms by stairs. Show the street height on the elevation."
+  }
+}

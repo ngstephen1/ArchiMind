@@ -49,8 +49,12 @@ def identity(request):
 
 
 def handle(request, data):
-    owner = identity(request)
     path = request.path_params.get("path", "").split("/")
+    if path[0] == "guest":
+        from . import guest
+
+        return guest.handle(request, path[1:], data)
+    owner = identity(request)
     if (
         len(path) == 4
         and path[0] == "projects"
