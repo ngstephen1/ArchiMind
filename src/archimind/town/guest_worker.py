@@ -24,7 +24,9 @@ dimensions within those ranges when none are supplied. For modelled dimensions, 
 When a reference example is provided, start from its supplied spec and preserve its building scale,
 floor count, facade, and room program unless the visitor asks to change them.
 Supported edits are rooms and floor assignments, front/garden placement, dining seats, shell size,
-room or building finishes, and screen privacy. For a study, studio or library set clear_passage_m to
+room or building finishes, and screen privacy. Use seats=0 in a study, bedroom or other room without
+a dining or lounge group. Only living, salon, kitchen-dining and dining accept a positive seats count.
+For a study, studio or library set clear_passage_m to
 the requested hall-side clear strip in metres (0 when none requested, up to 1.8). This measures the
 modeled furniture footprint only. Never assert accessibility or that the chair clears a desk apron.
 Use preceding clarification questions and replies to resolve the current brief; a new request from the
