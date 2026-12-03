@@ -10,3 +10,9 @@
 !services/town/serve.py
 **/__pycache__
 **/*.pyc
+
+!frontend/
+!frontend/realistic_viewer/
+!frontend/realistic_viewer/town/
+!frontend/realistic_viewer/town/materials/
+!frontend/realistic_viewer/town/materials/meadow-4k.jpg

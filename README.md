@@ -2,7 +2,7 @@
 
 ArchiMind turns a household brief into furnished floor plans you can compare, walk through and revise. Ask why a piece was placed, inspect the measurements behind the answer, then export a client book from the saved design.
 
-[Open Town](https://archimind-town-walkthrough.vercel.app/) · [Watch the four-minute design story](https://youtu.be/936WIATbUJc) · [Watch the 68-second live demo](https://github.com/ngstephen1/ArchiMind/releases/download/town-photo-studio-demo-2026-11-28/ArchiMind-One-Home-Live-Design.mp4) · [Try the Discord pilot](services/discord/README.md)
+[Open the design studio](https://archimind-town-walkthrough.vercel.app/) · [Open Town](https://archimind-town-walkthrough.vercel.app/?town=1) · [Watch the four-minute design story](https://youtu.be/936WIATbUJc) · [Watch the 68-second live demo](https://github.com/ngstephen1/ArchiMind/releases/download/town-photo-studio-demo-2026-11-28/ArchiMind-One-Home-Live-Design.mp4) · [Try the Discord pilot](services/discord/README.md)
 
 ![Cutaway of the six-room furnished Town home](docs/images/town-furnished-overview.jpg)
 
@@ -10,6 +10,7 @@ ArchiMind turns a household brief into furnished floor plans you can compare, wa
 
 ## Try a design
 
+- **Try a brief without signing in.** Design a furnished room, apartment or multi-storey house. Walk it, ask for one change, and download the Blender render and PDF for each version. Glass Hall House and Split-Level Screen House have playable examples. [Guest studio guide](docs/developer/TOWN.md#guest-design-studio)
 - **Compare two homes.** In local Town, or after signing in to hosted Town, choose **Design a home**. Describe the household, rooms and priorities. Inspect the agent results and measured trade-offs, then apply a layout.
 - **Change a saved home.** Select the bedroom chair and ask to move it 30 cm away from the desk. Preview the move, save it and compare both revisions from the same camera. Catalog furnishing checks placement and flags required items without a verified fit. [House editor](docs/data/milestone7/README.md) · [Catalog furnishing](docs/developer/TOWN_FURNISHING.md)
 - **Work from a photo.** In a linked private Discord thread, use `/archimind photo` with measured room dimensions to identify visible furniture. Review a proposed edit, approve it and request a render. [Discord commands and account linking](services/discord/README.md)

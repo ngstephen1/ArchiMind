@@ -19,3 +19,17 @@
 !src/archimind/_viewer_assets/designer_registry.json
 !src/archimind/_viewer_assets/designer-*.glb
 !src/archimind/_viewer_assets/designer-*.png
+!frontend/realistic_viewer/src/**
+!frontend/realistic_viewer/vendor/
+!frontend/realistic_viewer/vendor/**
+!frontend/realistic_viewer/town/materials/**
+!frontend/realistic_viewer/town/photo-study/
+!frontend/realistic_viewer/town/photo-study/**
+!frontend/realistic_viewer/town/examples/
+!frontend/realistic_viewer/town/examples/**
+!docs/
+!docs/assets/
+!docs/assets/openai.svg
+!docs/assets/python.svg
+!src/archimind/_viewer_assets/packs/
+!src/archimind/_viewer_assets/packs/**
