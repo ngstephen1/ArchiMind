@@ -15,7 +15,17 @@ await build({
   target: "es2022",
   legalComments: "linked",
 });
-for (const f of ["index.html", "town.css", "showcase.json", "furnished-showcase.json"])
+await build({
+  entryPoints: [fileURLToPath(new URL("guest_studio.js", src))],
+  outfile: fileURLToPath(new URL("guest.js", out)),
+  bundle: true,
+  format: "esm",
+  minify: true,
+  target: "es2022",
+  legalComments: "linked",
+});
+await cp(new URL("examples/", src), new URL("examples/", out), { recursive: true });
+for (const f of ["studio.html", "guest_studio.css", "index.html", "town.css", "showcase.json", "furnished-showcase.json"])
   await copyFile(new URL(f, src), new URL(f, out));
 await copyFile(
   new URL("materials/wood-floor.jpg", src),
@@ -91,6 +101,25 @@ const packsSrc = new URL("packs/", assets);
 if (existsSync(packsSrc))
   await cp(packsSrc, new URL("assets/packs/", out), { recursive: true });
 const local = process.env.TOWN_MODE === "local";
+if (!local) {
+  const index = await readFile(new URL("index.html", out), "utf8");
+  const route = `<script>
+    const url = new URL(location.href);
+    const campaignOnly = [...url.searchParams.keys()].every(
+      key => key.startsWith("utm_") || ["fbclid", "gclid"].includes(key)
+    );
+    const studioFragment = ["", "#examples", "#viewer"].includes(url.hash)
+      || new URLSearchParams(url.hash.slice(1)).has("view");
+    if (campaignOnly && studioFragment) {
+      url.pathname = url.pathname.replace(/[^/]*$/, "studio.html");
+      location.replace(url.href);
+    }
+  </script>`;
+  await writeFile(
+    new URL("index.html", out),
+    index.replace("<head>", "<head>" + route),
+  );
+}
 await writeFile(
   new URL("config.json", out),
   JSON.stringify({

@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#f5f1e9" />
+    <title>ArchiMind · Design studio</title>
+    <link rel="stylesheet" href="./guest_studio.css" />
+  </head>
+  <body>
+    <header class="mast">
+      <a
+        class="wordmark"
+        href="./studio.html"
+        aria-label="ArchiMind design studio"
+        ><svg
+          viewBox="0 0 40 42"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path
+            d="M2 36 18 5h6l14 31H2Zm8-5L21 12l8 19H10Zm11-19v19m-7-13 13 9"
+          /></svg
+        >ArchiMind</a
+      >
+      <span class="mast-name">Design studio</span>
+      <nav>
+        <a href="#examples">Architectural examples</a
+        ><a class="town-link" href="./?town=1">Town workspace ↗</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="studio-grid" aria-label="Design workspace">
+        <div class="studio-controls">
+          <h1 id="headline">Design your space<span>.</span></h1>
+          <p id="intro">
+            Describe a room, apartment or multi-floor home. Walk through the
+            design and take the finished render and client book with you.
+          </p>
+          <form id="design-form">
+            <label for="brief" id="brief-label">Your design brief</label>
+            <textarea
+              id="brief"
+              required
+              maxlength="1800"
+              rows="5"
+              placeholder="Design a two-storey brick home with a glass stair hall, a ground-floor guest room and a quiet study upstairs."
+            ></textarea>
+            <div class="prompt-tools">
+              <button type="button" id="suggest">
+                Try an example prompt ↻
+              </button>
+            </div>
+            <button type="submit" class="primary" id="generate">
+              Generate design <span aria-hidden="true">↗</span>
+            </button>
+            <p class="muted" id="allowance">
+              One guest design and one chat revision.
+            </p>
+          </form>
+          <div id="session-actions" hidden>
+            <button id="resume" hidden class="secondary">
+              Return to my design
+            </button>
+            <button id="share" hidden class="secondary">
+              Copy private viewing link
+            </button>
+            <input
+              id="share-url"
+              readonly
+              hidden
+              aria-label="Private viewing link"
+            />
+          </div>
+          <p id="status" role="status" aria-live="polite"></p>
+          <ol id="events" aria-label="Live design activity" hidden></ol>
+        </div>
+
+        <div class="viewer" id="viewer">
+          <div class="viewer-header">
+            <div>
+              <span id="view-kind">Architectural example</span>
+              <h2 id="scene-title">Glass Hall House</h2>
+            </div>
+            <span id="revision" hidden></span
+            ><select id="revision-choice" aria-label="Compare revisions" hidden>
+              <option value="1">Before · Revision 1</option>
+              <option value="2">After · Revision 2</option>
+            </select>
+          </div>
+          <div id="stage" class="stage">
+            <img
+              id="hero"
+              src="./examples/glass-hall.png"
+              alt="Finished architectural render of Glass Hall House"
+            />
+            <canvas
+              id="drawing"
+              hidden
+              aria-label="Architectural drawing"
+            ></canvas>
+            <canvas
+              id="model"
+              hidden
+              tabindex="0"
+              aria-label="Interactive building model"
+            ></canvas>
+            <p id="stage-empty" hidden></p>
+            <div id="walk-pad" hidden aria-label="Walking controls">
+              <button data-walk="left" aria-label="Step left">←</button
+              ><button data-walk="forward" aria-label="Step forward">↑</button
+              ><button data-walk="back" aria-label="Step back">↓</button
+              ><button data-walk="right" aria-label="Step right">→</button>
+            </div>
+          </div>
+          <div class="viewer-tools">
+            <div class="switcher" aria-label="Design view">
+              <button data-mode="render" aria-pressed="true">Render</button
+              ><button data-mode="elevation" aria-pressed="false">
+                Elevation</button
+              ><button data-mode="plan" aria-pressed="false">Plan</button
+              ><button data-mode="cutaway" aria-pressed="false">Cutaway</button
+              ><button data-mode="walk" aria-pressed="false">Walk</button>
+            </div>
+            <select id="floor" hidden aria-label="Active floor"></select>
+          </div>
+          <div class="viewer-footer">
+            <p id="view-hint">
+              Explore the saved design or watch how it was assembled.
+            </p>
+            <div id="output-links" hidden>
+              <button id="save-render">Download render ↓</button
+              ><button id="save-book">Client book ↓</button>
+            </div>
+          </div>
+          <section id="replay" hidden aria-label="Recorded build playback">
+            <button type="button" id="play-pause">Pause</button
+            ><input
+              type="range"
+              id="timeline"
+              min="0"
+              max="5"
+              value="0"
+              step="1"
+              aria-label="Recorded build stage"
+            /><output id="stage-label" for="timeline"></output>
+          </section>
+        </div>
+      </section>
+
+      <section id="examples" class="examples">
+        <div class="section-heading">
+          <h2>Architectural examples</h2>
+          <p>
+            Watch a recorded build, or use its brief to make your own version.
+          </p>
+        </div>
+        <div class="example-grid">
+          <article data-example="glass-hall">
+            <img
+              src="./examples/glass-hall.png"
+              alt="Glass Hall House exterior"
+              loading="lazy"
+            />
+            <div class="card-content">
+              <h3>Glass Hall House</h3>
+              <p>
+                A brick façade opens around a glazed stair hall and a reading
+                landing.
+              </p>
+              <div>
+                <button data-action="watch">Watch the build ▷</button
+                ><button data-action="use">Use this prompt ↗</button>
+              </div>
+            </div>
+          </article>
+          <article data-example="split-level">
+            <img
+              src="./examples/split-level.png"
+              alt="Split-Level Screen House exterior"
+              loading="lazy"
+            />
+            <div class="card-content">
+              <h3>Split-Level Screen House</h3>
+              <p>
+                Recessed landings meet the street behind a tall privacy screen.
+              </p>
+              <div>
+                <button data-action="watch">Watch the build ▷</button
+                ><button data-action="use">Use this prompt ↗</button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+    <footer>
+      ArchiMind · Virginia Tech <a href="./?town=1">Explore Town ↗</a>
+    </footer>
+    <script type="module" src="./guest.js"></script>
+  </body>
+</html>
