@@ -1,7 +1,9 @@
 """Run in Blender with the released Christmas scene open and the output directory after --."""
-import bpy
+
 import sys
 from pathlib import Path
+
+import bpy
 
 out = Path(sys.argv[sys.argv.index("--") + 1])
 out.mkdir(parents=True, exist_ok=True)
@@ -9,14 +11,16 @@ scene = bpy.context.scene
 objects = list(scene.objects)
 names = [obj.name for obj in objects]
 
+
 def group_between(first, end):
-    return objects[names.index(first):names.index(end, names.index(first))]
+    return objects[names.index(first) : names.index(end, names.index(first))]
+
 
 study = group_between("Study wreath | vine ring", "Holiday study")
 alcove = names.index("Writing alcove fir ring | vine ring")
 layers = {
     "salon": list(bpy.data.collections["Holiday salon | Christmas tree"].objects),
-    "study": study + objects[alcove:alcove + 44],
+    "study": study + objects[alcove : alcove + 44],
     "kitchen": group_between("Pine linen table runner", "Kitchen wreath | vine ring"),
 }
 scene.render.engine = "CYCLES"
@@ -48,9 +52,13 @@ for room in ("salon", "study", "kitchen", "living", "bedroom", "bathroom"):
     if not plates:
         cam.data.type = "PANO"
         cam.data.panorama_type = "EQUIRECTANGULAR"
-    for state in (["on", "off"] if room in layers else ["base"]):
+    for state in ["on", "off"] if room in layers else ["base"]:
         path = out / f"{room}-{state}{'-plate' if plates else ''}.jpg"
-        objects_to_hide = [o for o in layers.get(room, []) if not o.hide_render] if state == "off" else []
+        objects_to_hide = (
+            [o for o in layers.get(room, []) if not o.hide_render]
+            if state == "off"
+            else []
+        )
         for obj in objects_to_hide:
             obj.hide_render = True
         scene.render.filepath = str(path)

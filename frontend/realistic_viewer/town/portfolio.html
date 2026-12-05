@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#f5f1e9" />
+    <meta
+      name="description"
+      content="Tour the homes, drawings, and client books from ArchiMind, a Virginia Tech interior design project."
+    />
+    <title>ArchiMind · From Brief to Home</title>
+    <link rel="stylesheet" href="./guest_studio.css" />
+    <link rel="stylesheet" href="./portfolio.css" />
+  </head>
+  <body>
+    <header class="mast">
+      <a class="wordmark" href="./" aria-label="ArchiMind home">ArchiMind</a>
+      <span class="mast-name">Virginia Tech</span>
+      <nav>
+        <a href="#examples">Designs</a>
+        <a href="https://github.com/ngstephen1/ArchiMind">GitHub ↗</a>
+      </nav>
+    </header>
+    <main>
+      <section class="studio-grid" aria-label="Project showcase">
+        <div class="studio-controls">
+          <h1>From brief to home<span>.</span></h1>
+          <p id="intro">
+            ArchiMind turns a design conversation into furnished floor plans,
+            walkable 3D homes, and client books.
+          </p>
+          <a class="primary" href="https://youtu.be/936WIATbUJc"
+            >Watch the 4-minute showcase <span aria-hidden="true">▶</span></a
+          >
+          <a
+            class="release-link"
+            href="https://github.com/ngstephen1/ArchiMind/releases/tag/conference-showcase-2026-12-02"
+            >View the conference release ↗</a
+          >
+          <p id="archive-notice" class="muted" hidden>
+            Your saved online project has been archived. You can still explore
+            the public designs below.
+          </p>
+          <p id="error" class="muted" role="status"></p>
+        </div>
+
+        <section class="viewer" id="viewer" aria-labelledby="scene-title">
+          <div class="viewer-header">
+            <div>
+              <span>Architectural example</span>
+              <h2 id="scene-title">Glass Hall House</h2>
+            </div>
+          </div>
+          <div id="stage" class="stage">
+            <img
+              id="hero"
+              src="./examples/glass-hall.png"
+              alt="Finished render of Glass Hall House"
+              class="framed-example"
+            />
+            <canvas
+              id="drawing"
+              aria-label="Architectural drawing"
+              hidden
+            ></canvas>
+            <canvas
+              id="model"
+              tabindex="0"
+              aria-label="Interactive building model"
+              hidden
+            ></canvas>
+            <div id="walk-pad" aria-label="Walking controls" hidden>
+              <button type="button" data-walk="left" aria-label="Step left">
+                ←
+              </button>
+              <button
+                type="button"
+                data-walk="forward"
+                aria-label="Step forward"
+              >
+                ↑
+              </button>
+              <button type="button" data-walk="back" aria-label="Step back">
+                ↓
+              </button>
+              <button type="button" data-walk="right" aria-label="Step right">
+                →
+              </button>
+            </div>
+          </div>
+          <div class="viewer-tools">
+            <div class="switcher" aria-label="Design view">
+              <button type="button" data-mode="render" aria-pressed="true">
+                Render
+              </button>
+              <button
+                type="button"
+                data-mode="elevation"
+                aria-pressed="false"
+                disabled
+              >
+                Elevation
+              </button>
+              <button
+                type="button"
+                data-mode="plan"
+                aria-pressed="false"
+                disabled
+              >
+                Plan
+              </button>
+              <button
+                type="button"
+                data-mode="cutaway"
+                aria-pressed="false"
+                disabled
+              >
+                Cutaway
+              </button>
+              <button
+                type="button"
+                data-mode="walk"
+                aria-pressed="false"
+                disabled
+              >
+                Walk
+              </button>
+            </div>
+            <select id="floor" aria-label="Active floor" hidden></select>
+          </div>
+          <div class="viewer-footer">
+            <p id="view-hint">Explore the finished design.</p>
+            <div class="portfolio-downloads">
+              <a id="save-render" href="./examples/glass-hall.png" download
+                >Render ↓</a
+              >
+              <a id="save-book" href="./examples/glass-hall.pdf" download
+                >Client book ↓</a
+              >
+            </div>
+          </div>
+          <section id="replay" aria-label="Recorded build playback" hidden>
+            <button type="button" id="play-pause">Play</button>
+            <input
+              type="range"
+              id="timeline"
+              min="0"
+              max="5"
+              value="0"
+              aria-label="Recorded build stage"
+            />
+            <output id="stage-label" for="timeline"></output>
+          </section>
+        </section>
+      </section>
+
+      <section id="examples" class="examples" aria-labelledby="examples-title">
+        <div class="section-heading">
+          <h2 id="examples-title">Explore the designs</h2>
+        </div>
+        <div class="example-grid">
+          <article>
+            <a href="./christmas.html"
+              ><img
+                src="./christmas/salon-on-plate.jpg"
+                loading="lazy"
+                alt="The Studio House salon with a decorated Christmas tree"
+            /></a>
+            <div class="card-content">
+              <h3>Christmas Studio House</h3>
+              <p>
+                Tour six furnished rooms. Add a tree, hang a wreath, and
+                decorate the table.
+              </p>
+              <div>
+                <a class="example-link" href="./christmas.html"
+                  >Edit this house ↗</a
+                >
+                <a class="example-link" href="./christmas/handout.pdf"
+                  >16-page handout ↓</a
+                >
+              </div>
+            </div>
+          </article>
+          <article>
+            <img
+              src="./examples/glass-hall.png"
+              loading="lazy"
+              alt="Glass Hall House exterior"
+            />
+            <div class="card-content">
+              <h3>Glass Hall House</h3>
+              <p>
+                A brick façade opens around a glazed stair hall and a reading
+                landing.
+              </p>
+              <button type="button" data-example="glass-hall">
+                Watch the build ▷
+              </button>
+            </div>
+          </article>
+          <article>
+            <img
+              src="./examples/split-level.png"
+              loading="lazy"
+              alt="Split-Level Screen House exterior"
+            />
+            <div class="card-content">
+              <h3>Split-Level Screen House</h3>
+              <p>
+                Recessed landings meet the street behind a tall privacy screen.
+              </p>
+              <button type="button" data-example="split-level">
+                Watch the build ▷
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+    <footer>
+      ArchiMind · Nguyen Phan Nguyen and Hieu Quang Ngo · Virginia Tech
+    </footer>
+    <script type="module" src="./portfolio.js"></script>
+  </body>
+</html>

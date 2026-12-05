@@ -2,18 +2,18 @@
 
 ArchiMind turns a household brief into furnished floor plans you can compare, walk through and revise. Ask why a piece was placed, inspect the measurements behind the answer, then export a client book from the saved design.
 
-[Open the design studio](https://archimind-town-walkthrough.vercel.app/) · [Open Town](https://archimind-town-walkthrough.vercel.app/?town=1) · [Watch the four-minute design story](https://youtu.be/936WIATbUJc) · [Watch the 68-second live demo](https://github.com/ngstephen1/ArchiMind/releases/download/town-photo-studio-demo-2026-11-28/ArchiMind-One-Home-Live-Design.mp4) · [Try the Discord pilot](services/discord/README.md)
+[Open the portfolio](https://archimind-town-walkthrough.vercel.app/) · [Tour Christmas Studio House](https://archimind-town-walkthrough.vercel.app/christmas.html) · [Watch the four-minute design story](https://youtu.be/936WIATbUJc) · [Watch the 68-second live demo](https://github.com/ngstephen1/ArchiMind/releases/download/town-photo-studio-demo-2026-11-28/ArchiMind-One-Home-Live-Design.mp4)
 
 ![Cutaway of the six-room furnished Town home](docs/images/town-furnished-overview.jpg)
 
 [Explore the furnished example locally](http://127.0.0.1:8790/?showcase=furnished&setting=meadow)
 
-## Try a design
+## Portfolio and local demo
 
-- **Try a brief without signing in.** Design a furnished room, apartment or multi-storey house. Walk it, make follow-up edits, and download the Blender render and PDF for each version. Glass Hall House and Split-Level Screen House have playable examples. [Guest studio guide](docs/developer/TOWN.md#guest-design-studio)
-- **Compare two homes.** In local Town, or after signing in to hosted Town, choose **Design a home**. Describe the household, rooms and priorities. Inspect the agent results and measured trade-offs, then apply a layout.
+- **Tour the public designs.** Replay the builds for Glass Hall House and Split-Level Screen House, explore their 3D models, and download the renders and client books. Edit the Christmas house in your browser and download a new book. [Portfolio](https://archimind-town-walkthrough.vercel.app/)
+- **Compare two homes.** In local Town, choose **Design a home**. Describe the household, rooms and priorities. Inspect the agent results and measured trade-offs, then apply a layout.
 - **Change a saved home.** Select the bedroom chair and ask to move it 30 cm away from the desk. Preview the move, save it and compare both revisions from the same camera. Catalog furnishing checks placement and flags required items without a verified fit. [House editor](docs/data/milestone7/README.md) · [Catalog furnishing](docs/developer/TOWN_FURNISHING.md)
-- **Work from a photo.** In a linked private Discord thread, use `/archimind photo` with measured room dimensions to identify visible furniture. Review a proposed edit, approve it and request a render. [Discord commands and account linking](services/discord/README.md)
+- **Archived Discord pilot.** The hosted bot accepted `/archimind photo` with measured room dimensions to identify visible furniture and returned previews, approved revisions, and renders. [Discord commands and account linking](services/discord/README.md)
 - **Present the result.** Open the six-room Studio House for room views, the material and furniture schedules, and a revision-specific client book. Field measurements are still needed to confirm physical fit. [Studio House guide](docs/developer/STUDIO_HOME.md)
 
 ## From room study to finished design
@@ -59,7 +59,7 @@ Town runs five design tasks in parallel. OpenAI interprets briefs and reviews de
 
 ## Project status
 
-Hosted Town passed a two-account test for sign-in, saved edits and project isolation. The conference preview is public. The final designer handoff awaits owner rehearsal and release sign-off. The surveyed-bedroom study separately awaits current field measurements. [Hosted acceptance](https://github.com/ngstephen1/ArchiMind/issues/66) · [Release tracker](https://github.com/ngstephen1/ArchiMind/issues/54) · [Residential milestone](https://github.com/ngstephen1/ArchiMind/milestone/6)
+Hosted Town passed a two-account test for sign-in, saved edits and project isolation during the showcase. The public site now runs as a static portfolio. Live Town and Discord hosting have been retired. The final designer handoff awaits owner rehearsal and release sign-off. The surveyed-bedroom study separately awaits current field measurements. [Hosted acceptance](https://github.com/ngstephen1/ArchiMind/issues/66) · [Release tracker](https://github.com/ngstephen1/ArchiMind/issues/54) · [Residential milestone](https://github.com/ngstephen1/ArchiMind/milestone/6)
 
 ## Credits
 
