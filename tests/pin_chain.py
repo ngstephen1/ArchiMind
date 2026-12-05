@@ -71,6 +71,11 @@ def expected_pins(
         ]
         assert set(changes) == {"app.py"}
         steps.append(changes)
+        steps.append(
+            _load(root, "docs/data/CHRISTMAS_PORTFOLIO_DEPENDENCIES.json")[
+                "authorized_migrations"
+            ]
+        )
     # 08F2 (the first step) may only touch pinned files. Later receipts also
     # record unpinned paths (e.g. MANIFEST.in); those are not part of the chain.
     assert set(steps[0]) <= pins.keys(), sorted(set(steps[0]) - pins.keys())
