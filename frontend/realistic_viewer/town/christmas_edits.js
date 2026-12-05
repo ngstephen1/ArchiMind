@@ -19,7 +19,7 @@ const targets = {
 const remove =
   /\b(remove|clear|undecorate|take down|take off|put away|strip|unset)\b/i;
 const add =
-  /\b(add|put|place|hang|set|decorate|dress|trim|bring|install|lay)\b/i;
+  /\b(add|put|place(?!\s+settings?\b)|hang|set|decorate|dress|trim|bring|install|lay)\b/i;
 
 export function applyEdit(previous, message) {
   const state = { ...previous };
@@ -41,7 +41,7 @@ export function applyEdit(previous, message) {
     if (
       enabled === undefined ||
       matches.length !== 1 ||
-      /\b(not|don't|never|instead|or)\b/.test(part)
+      /\b(no|not|don['’]t|never|instead|or)\b/.test(part)
     )
       throw Error(
         "Try “Add a tree”, “Hang a wreath”, or “Decorate the table”. You can also remove each decoration.",

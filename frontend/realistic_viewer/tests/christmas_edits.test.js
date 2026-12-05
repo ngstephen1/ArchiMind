@@ -14,6 +14,14 @@ test("compound decorations accumulate and can be removed independently", () => {
     study: false,
     kitchen: true,
   });
+  assert.deepEqual(
+    applyEdit(state, "Remove the tree and the place settings").state,
+    {
+      salon: false,
+      study: true,
+      kitchen: false,
+    },
+  );
   assert.equal(empty.salon, false);
   assert.equal(asset("salon", state, true), "./christmas/salon-on-plate.jpg");
 });
@@ -24,6 +32,7 @@ test("an unsupported room or ambiguous request cannot partially apply the edit",
     "hang a wreath in the bedroom",
     "add a tree and repaint the walls",
     "don't add a tree",
+    "add a tree but no wreath",
   ]) {
     assert.throws(() => applyEdit(empty, prompt));
     assert.equal(empty.salon, false);
