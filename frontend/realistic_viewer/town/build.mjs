@@ -24,8 +24,14 @@ await build({
   target: "es2022",
   legalComments: "linked",
 });
+await build({
+  entryPoints: [fileURLToPath(new URL("christmas_studio.js", src))],
+  outfile: fileURLToPath(new URL("christmas.js", out)),
+  bundle: true, format: "esm", minify: true, target: "es2022",
+});
+await cp(new URL("christmas/", src), new URL("christmas/", out), {recursive:true});
 await cp(new URL("examples/", src), new URL("examples/", out), { recursive: true });
-for (const f of ["studio.html", "guest_studio.css", "index.html", "town.css", "showcase.json", "furnished-showcase.json"])
+for (const f of ["christmas.html", "christmas.css", "studio.html", "guest_studio.css", "index.html", "town.css", "showcase.json", "furnished-showcase.json"])
   await copyFile(new URL(f, src), new URL(f, out));
 await copyFile(
   new URL("materials/wood-floor.jpg", src),

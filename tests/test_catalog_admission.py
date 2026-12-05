@@ -487,6 +487,9 @@ def test_admission_receipt_pins_frozen_research_and_original_asset_bytes():
     )
     style_packs = style_receipt["authorized_migrations"]
     review = style_receipt["merge_review_migrations"]
+    christmas = json.loads(
+        (ROOT / "docs/data/CHRISTMAS_PORTFOLIO_DEPENDENCIES.json").read_text()
+    )["authorized_migrations"]
     for name, expected in receipt["frozen_files"].items():
         if name in migrations:
             assert migrations[name]["before_sha256"] == expected
@@ -542,6 +545,9 @@ def test_admission_receipt_pins_frozen_research_and_original_asset_bytes():
         if name in review:
             assert review[name]["before_sha256"] == expected
             expected = review[name]["after_sha256"]
+        if name in christmas:
+            assert christmas[name]["before_sha256"] == expected
+            expected = christmas[name]["after_sha256"]
         assert hashlib.sha256((ROOT / name).read_bytes()).hexdigest() == expected, name
     catalog_bytes = (ROOT / "src/archimind/assets/furniture_catalog.json").read_bytes()
     assert hashlib.sha256(catalog_bytes).hexdigest() == receipt["catalog"]["sha256"]

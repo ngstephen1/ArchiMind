@@ -1,0 +1,13 @@
+{
+  "scope": "Add pdf-lib for the browser-generated Christmas Studio House revision books in PR #152.",
+  "authorized_migrations": {
+    "frontend/realistic_viewer/package.json": {
+      "before_sha256": "bc5776dc531d0d55c16520c58d243ea8207395b44547ccc945e6b20267a7aa5e",
+      "after_sha256": "e0183b0322895760d72ad8cd09d1d584aa21178f22a723c6d1cb27b8bf3b48dd"
+    },
+    "frontend/realistic_viewer/package-lock.json": {
+      "before_sha256": "e7e79cefa37a270e2aa5b99afc228cf96883e3d30da6dd3d4010fe56ace0dce6",
+      "after_sha256": "7ced7ff417f6ec60eab817e2fe56622b43be84ed9211f6584c6a77dda805e446"
+    }
+  }
+}
