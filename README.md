@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <strong>Town storage and hosting</strong><br />
+  <strong>Storage and hosting</strong><br />
   <a href="https://sqlite.org/"><img src="docs/assets/sqlite.svg" alt="SQLite (local Town storage)" height="32" /></a>
   <a href="https://www.postgresql.org/"><img src="docs/assets/postgresql.svg" alt="PostgreSQL (hosted Town storage)" height="32" /></a>
   <a href="https://supabase.com/"><img src="docs/assets/supabase.svg" alt="Supabase (hosted authentication and database)" height="32" /></a>

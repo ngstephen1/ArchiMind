@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1920 1352" width="1920" height="1352" role="img" aria-labelledby="arch-title arch-desc">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1920 1572" width="1920" height="1572" role="img" aria-labelledby="arch-title arch-desc">
 <title id="arch-title">ArchiMind system architecture</title>
-<desc id="arch-desc">Town and its Streamlit editor send a brief to a Starlette API and a durable job queue. Five concurrent Python worker roles interpret, retrieve, plan, check and style. Bedroom Chat and 3D Studio use separate preparation paths. Both paths use typed room models, seeded layout search and deterministic spatial validation. Results render in Plotly and Three.js. OpenAI is optional. Blender Lab MCP produces editable projects, previews and native-scale GLB assets for explicit use in the apps. Rhino archives are verified offline against released GLBs. The live licensed Rhino MCP session is pending. Based on source revision 524f3c9.</desc>
+<desc id="arch-desc">Town and its Streamlit editor send a brief to a Starlette API and a durable job queue. Five concurrent Python worker roles interpret, retrieve, plan, check and style. Bedroom Chat and 3D Studio use separate preparation paths. Both paths use typed room models, seeded layout search and deterministic spatial validation. Results render in Plotly and Three.js. Discord messages reach Town through OpenClaw. Native slash commands reach the private bridge directly. Linked users can approve revisions and request Blender renders. Blender Lab MCP produces editable projects, previews and native-scale GLB assets for explicit use in the apps. Rhino archives are verified offline against released GLBs. The live licensed Rhino MCP session is pending. Discord workflow checked against 0b6997b.</desc>
 <metadata>Architecture source: https://github.com/ngstephen1/ArchiMind/blob/524f3c9b9ef7d8aa986fbd4b017bd34f1cc4b5d8/ . Brand glyphs: Simple Icons 15.5.0 and 11.15.0 (OpenAI), https://github.com/simple-icons/simple-icons ; MCP symbol from https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/logo/light.svg . Product and project names identify their respective technologies.</metadata>
 <defs>
 <style>.sans{font-family:"Avenir Next","Segoe UI",Arial,sans-serif} .display{font-family:Baskerville,Georgia,"Times New Roman",serif} .mono{font-family:Menlo,Consolas,monospace} a{cursor:pointer}</style>
@@ -51,7 +51,7 @@
 </symbol>
 <symbol id="logo-mcp" viewBox="13 11 170 180"><path d="M25 97.8528L92.8823 29.9706C102.255 20.598 117.451 20.598 126.823 29.9706V29.9706C136.196 39.3431 136.196 54.5391 126.823 63.9117L75.5581 115.177" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path d="M76.2653 114.47L126.823 63.9117C136.196 54.5391 151.392 54.5391 160.765 63.9117L161.118 64.2652C170.491 73.6378 170.491 88.8338 161.118 98.2063L99.7248 159.6C96.6006 162.724 96.6006 167.789 99.7248 170.913L112.331 183.52" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/><path d="M109.853 46.9411L59.6482 97.1457C50.2757 106.518 50.2757 121.714 59.6482 131.087V131.087C69.0208 140.459 84.2168 140.459 93.5894 131.087L143.794 80.8822" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round"/></symbol>
 </defs>
-<rect x="0" y="0" width="1920" height="1352" rx="0" fill="#F8F7F1" stroke="none" stroke-width="1.25"/>
+<rect x="0" y="0" width="1920" height="1572" rx="0" fill="#F8F7F1" stroke="none" stroke-width="1.25"/>
 <rect x="62" y="37" width="47" height="47" rx="9" fill="#183D34" stroke="none" stroke-width="1.25"/>
 <path d="M75 72 V52 H97 V72 H88 V62 H83 V72 Z" stroke="#F8F7EF" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
 <text x="123" y="55" class="sans" fill="#183D34" font-size="18" font-weight="650" text-anchor="start" style="letter-spacing:2.3px">ARCHIMIND</text>
@@ -60,7 +60,7 @@
 <text x="682" y="141" class="sans" fill="#3F5A51" font-size="24" font-weight="450" text-anchor="start" style="">How a design brief becomes checked geometry and an interior you can visit.</text>
 <a href="https://github.com/ngstephen1/ArchiMind/pull/21" xlink:href="https://github.com/ngstephen1/ArchiMind/pull/21" target="_blank">
 <text x="1858" y="54" class="sans" fill="#526A61" font-size="15" font-weight="550" text-anchor="end" style="">Implementation snapshot</text>
-<text x="1858" y="80" class="mono" fill="#183D34" font-size="18" font-weight="500" text-anchor="end" style="">524f3c9  /  PR #21</text>
+<text x="1858" y="80" class="mono" fill="#183D34" font-size="18" font-weight="500" text-anchor="end" style="">November 30, 2026</text>
 </a>
 <text x="62" y="199" class="sans" fill="#183D34" font-size="15" font-weight="650" text-anchor="start" style="letter-spacing:2px">DESIGN RUNTIME</text>
 <path d="M246 194 H1858" stroke="#C3CDC1" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round" />
@@ -176,20 +176,20 @@
 <path d="M1344 621 H1386" stroke="#426F5C" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <text x="62" y="759" class="sans" fill="#183D34" font-size="15" font-weight="650" text-anchor="start" style="letter-spacing:2px">SERVICES &amp; DATA</text>
 <path d="M248 754 H1858" stroke="#C3CDC1" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round" />
-<g class="card" data-box="62 780 414 166" aria-label="Optional OpenAI calls">
-<a href="https://github.com/ngstephen1/ArchiMind/blob/524f3c9b9ef7d8aa986fbd4b017bd34f1cc4b5d8/src/archimind/studio/provider.py" xlink:href="https://github.com/ngstephen1/ArchiMind/blob/524f3c9b9ef7d8aa986fbd4b017bd34f1cc4b5d8/src/archimind/studio/provider.py" target="_blank"><title>Optional OpenAI calls — open implementation</title>
+<g class="card" data-box="62 780 414 166" aria-label="OpenAI interpretation">
+<a href="https://github.com/ngstephen1/ArchiMind/blob/524f3c9b9ef7d8aa986fbd4b017bd34f1cc4b5d8/src/archimind/studio/provider.py" xlink:href="https://github.com/ngstephen1/ArchiMind/blob/524f3c9b9ef7d8aa986fbd4b017bd34f1cc4b5d8/src/archimind/studio/provider.py" target="_blank"><title>OpenAI interpretation — open implementation</title>
 <rect x="62" y="780" width="414" height="166" rx="13" fill="#FFFEFA" stroke="#C3D0C5" stroke-width="1.25"/>
 <use href="#logo-openai" xlink:href="#logo-openai" x="85" y="798" width="29" height="29" color="#182822" fill="#182822" aria-hidden="true"/>
-<text x="85" y="864" class="display" fill="#183D34" font-size="30" font-weight="600" text-anchor="start" style="">Optional OpenAI calls</text>
+<text x="85" y="864" class="display" fill="#183D34" font-size="30" font-weight="600" text-anchor="start" style="">OpenAI interpretation</text>
 <text x="85" y="896" class="sans" fill="#3F5A51" font-size="17" font-weight="450" text-anchor="start" style="">Interpret briefs for Town and Chat, or draft</text>
 <text x="85" y="919" class="sans" fill="#3F5A51" font-size="17" font-weight="450" text-anchor="start" style="">Studio plans and recipes with user consent.</text>
 </a></g>
 <g class="card" data-box="494 780 482 166" aria-label="Catalog &amp; scene evidence">
-<a href="https://github.com/ngstephen1/ArchiMind/tree/524f3c9b9ef7d8aa986fbd4b017bd34f1cc4b5d8/src/archimind/datasets" xlink:href="https://github.com/ngstephen1/ArchiMind/tree/524f3c9b9ef7d8aa986fbd4b017bd34f1cc4b5d8/src/archimind/datasets" target="_blank"><title>Catalog &amp; scene evidence — open implementation</title>
+<a href="https://github.com/ngstephen1/ArchiMind/blob/0b6997b/docs/developer/TOWN_FURNISHING.md" xlink:href="https://github.com/ngstephen1/ArchiMind/blob/0b6997b/docs/developer/TOWN_FURNISHING.md" target="_blank"><title>Catalog &amp; scene evidence — open implementation</title>
 <rect x="494" y="780" width="482" height="166" rx="13" fill="#FFFEFA" stroke="#C3D0C5" stroke-width="1.25"/>
 <text x="517" y="864" class="display" fill="#183D34" font-size="30" font-weight="600" text-anchor="start" style="">Catalog &amp; scene evidence</text>
-<text x="517" y="896" class="sans" fill="#3F5A51" font-size="17" font-weight="450" text-anchor="start" style="">Five ABO products, two approved native meshes.</text>
-<text x="517" y="919" class="sans" fill="#3F5A51" font-size="17" font-weight="450" text-anchor="start" style="">SSR room references come from gated local packs.</text>
+<text x="517" y="896" class="sans" fill="#3F5A51" font-size="17" font-weight="450" text-anchor="start" style="">Town retrieves released furniture by fit.</text>
+<text x="517" y="919" class="sans" fill="#3F5A51" font-size="17" font-weight="450" text-anchor="start" style="">Drafts flag required pieces without a verified fit.</text>
 </a></g>
 <path d="M520 811 l12 -5 l12 5 l-12 5 Z" stroke="#183D34" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
 <path d="M520 822 l12 -5 l12 5 l-12 5 Z" stroke="#183D34" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
@@ -281,7 +281,29 @@
 <path d="M853 1222 H897" stroke="#426F5C" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <path d="M1344 1075 H1386" stroke="#426F5C" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
 <path d="M1344 1222 H1386" stroke="#9C4E33" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5" marker-end="url(#arrow2)"/>
-<path d="M62 1314 H1858" stroke="#C3D0C5" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round" />
-<text x="63" y="1339" class="sans" fill="#526A61" font-size="15" font-weight="550" text-anchor="start" style="">ArchiMind  /  Architecture reference</text>
-<text x="1858" y="1339" class="sans" fill="#526A61" font-size="15" font-weight="450" text-anchor="end" style="">Local app paths and portable CAD checked at 524f3c9  ·  Select a component to open its source</text>
+<text x="62" y="1327" class="sans" font-size="19" fill="#183D34">DISCORD DESIGN ASSISTANT</text><a href="https://github.com/ngstephen1/ArchiMind/blob/0b6997b/services/discord/README.md"><rect x="62" y="1348" width="530" height="154" rx="13" fill="#edf2e9" stroke="#b8c8bb"/><text x="174" y="1390" class="display" font-size="26" fill="#183D34">Discord &amp; OpenClaw</text><text x="84" y="1424" class="sans" font-size="18" fill="#183D34">Chat messages → OpenClaw gateway → Town bridge</text><text x="84" y="1450" class="sans" font-size="18" fill="#183D34">Native /archimind commands → Town bridge</text><text x="84" y="1476" class="sans" font-size="18" fill="#183D34">The gateway runs on an always-on Cloud Run instance.</text></a><svg fill="#5865F2" role="img" x="83" y="1361" width="37" height="37" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg><svg xmlns="http://www.w3.org/2000/svg" x="126" y="1361" width="37" height="37" viewBox="0 0 120 120" fill="none" role="img">
+  <defs>
+    <linearGradient id="lobster-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff4d4d"/>
+      <stop offset="100%" stop-color="#991b1b"/>
+    </linearGradient>
+  </defs>
+
+  <path d="M60 10 C30 10 15 35 15 55 C15 75 30 95 45 100 L45 110 L55 110 L55 100 C55 100 60 102 65 100 L65 110 L75 110 L75 100 C90 95 105 75 105 55 C105 35 90 10 60 10Z" fill="url(#lobster-gradient)"/>
+
+  <path d="M20 45 C5 40 0 50 5 60 C10 70 20 65 25 55 C28 48 25 45 20 45Z" fill="url(#lobster-gradient)"/>
+
+  <path d="M100 45 C115 40 120 50 115 60 C110 70 100 65 95 55 C92 48 95 45 100 45Z" fill="url(#lobster-gradient)"/>
+
+  <path d="M45 15 Q35 5 30 8" stroke="#ff4d4d" stroke-width="3" stroke-linecap="round"/>
+  <path d="M75 15 Q85 5 90 8" stroke="#ff4d4d" stroke-width="3" stroke-linecap="round"/>
+
+  <circle cx="45" cy="35" r="6" fill="#181A1F"/>
+  <circle cx="75" cy="35" r="6" fill="#181A1F"/>
+  <circle cx="46" cy="34" r="2.5" fill="#DDE2E9" opacity="0.82"/>
+  <circle cx="76" cy="34" r="2.5" fill="#DDE2E9" opacity="0.82"/>
+</svg><a href="https://github.com/ngstephen1/ArchiMind/blob/0b6997b/services/discord/bridge.py"><rect x="639" y="1348" width="568" height="154" rx="13" fill="#edf2e9" stroke="#b8c8bb"/><text x="661" y="1390" class="display" font-size="26" fill="#183D34">Linked Town project</text><text x="661" y="1424" class="sans" font-size="18" fill="#183D34">Link a Town account in a private design thread.</text><text x="661" y="1450" class="sans" font-size="18" fill="#183D34">Submit a room photo and measurements for OpenAI review.</text><text x="661" y="1476" class="sans" font-size="18" fill="#183D34">Approve a proposal to save a revision and floor-plan preview.</text></a><a href="https://github.com/ngstephen1/ArchiMind/blob/0b6997b/services/discord/render_worker.py"><rect x="1254" y="1348" width="604" height="154" rx="13" fill="#edf2e9" stroke="#b8c8bb"/><text x="1276" y="1390" class="display" font-size="26" fill="#183D34">Results in the requesting thread</text><text x="1276" y="1424" class="sans" font-size="18" fill="#183D34">Open the saved revision in the Three.js walkthrough.</text><text x="1276" y="1450" class="sans" font-size="18" fill="#183D34">Request an HD render to start a Blender worker on Cloud Run.</text><text x="1276" y="1476" class="sans" font-size="18" fill="#183D34">The worker delivers the rendered image and client book.</text></a><path d="M594 1424 h39" fill="none" stroke="#426f5c" stroke-width="2.6" marker-end="url(#arrow)"/><path d="M1209 1424 h39" fill="none" stroke="#426f5c" stroke-width="2.6" marker-end="url(#arrow)"/>
+<path d="M62 1534 H1858" stroke="#C3D0C5" stroke-width="1" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<text x="63" y="1559" class="sans" fill="#526A61" font-size="15" font-weight="550" text-anchor="start" style="">ArchiMind  /  Architecture reference</text>
+<text x="1858" y="1559" class="sans" fill="#526A61" font-size="15" font-weight="450" text-anchor="end" style="">Discord pilot and furnishing flow at 0b6997b  ·  Select a component to open its source</text>
 </svg>
