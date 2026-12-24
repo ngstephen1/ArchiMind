@@ -577,6 +577,8 @@ additional **Spatial Critic → Layout Advisor → Stylist** route. The default 
 skips the advisor entirely. Workflow opt-in, the existing feature flag and explicit
 per-call live authorization are separate gates. No live usage was performed.
 
+quick commands:
+
 ```bash
 python -m archimind.examples.workflow_bedroom
 python -m archimind.examples.advised_workflow
